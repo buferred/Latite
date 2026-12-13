@@ -89,7 +89,7 @@ public:
     virtual bool shouldRenderWithTabList() const { return false; }
 
     [[nodiscard]] KeyValue getKeybind() { return std::get<KeyValue>(key); }
-    [[nodiscard]] bool isEnabled() { return std::get<BoolValue>(enabled); };
+    [[nodiscard]] bool isEnabled() { return !blocked && std::get<BoolValue>(enabled); };
     [[nodiscard]] bool isHud() const { return hud; };
     [[nodiscard]] bool isTextual() const { return textual; };
     [[nodiscard]] bool isVisible() const { return visible; };
@@ -103,7 +103,10 @@ public:
     bool shouldListenToEvent(uint32_t eventHash) override;
 
     void setEnabled(bool b, bool blockedOverride = false) {
-        if (!blockedOverride && isBlocked()) return;
+        if (!blockedOverride && isBlocked()) {
+            std::get<BoolValue>(enabled) = false;
+            return;
+        }
         b ? onEnable() : onDisable();
         std::get<BoolValue>(enabled) = shouldPersistEnabled() ? b : false;
     }
