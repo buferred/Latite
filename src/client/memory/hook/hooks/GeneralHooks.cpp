@@ -224,11 +224,13 @@ void __fastcall GenericHooks::LocalPlayer_applyTurnDelta(void* obj, Vec2& rot) {
     float sensitivity = 1.f;
     SensitivityEvent sensitivityEvent { sensitivity };
     Eventing::get().dispatch(sensitivityEvent);
+
+    // Keep the established ordering: Gyro sees raw camera delta and contributes its own
+    // input first; sensitivity is applied after all TurnDeltaEvent listeners have run.
+    TurnDeltaEvent turnEvent { rot, sensitivity };
+    Eventing::get().dispatch(turnEvent);
     rot.x *= sensitivity;
     rot.y *= sensitivity;
-
-    TurnDeltaEvent turnEvent { rot };
-    Eventing::get().dispatch(turnEvent);
 
     CinematicCameraEvent cinematicEvent { false };
     Eventing::get().dispatch(cinematicEvent);
