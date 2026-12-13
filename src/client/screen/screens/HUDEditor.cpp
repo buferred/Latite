@@ -192,10 +192,13 @@ void HUDEditor::onRenderLayer(Event& evGeneric) {
         }
     }
 
-    // HUD elements belong on the live HUD layer, not debug_screen. The Minecraft renderer
-    // is also used for per-module forceMinecraftRenderer modules when the global switch is off.
-    if (rootControl->name == "hud_screen") {
+    // Latite's HUD render hook is intentionally attached to debug_screen. Bedrock invokes
+    // ScreenView::setupAndRender for this compositor layer; hud_screen is the game's own HUD
+    // tree and drawing here puts Latite behind/under the wrong render pass.
+    if (rootControl->name == "debug_screen") {
         if (ev.getUIRenderContext() && Latite::get().getFont()) {
+            MCDrawUtil dc { ev.getUIRenderContext(), Latite::get().getFont() };
+            dc.setImmediate(false);
             this->renderModules(ev.getUIRenderContext());
         }
         if (client && client->getGuiData()) {
