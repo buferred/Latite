@@ -133,7 +133,7 @@ ModuleManager::ModuleManager() {
         };
 
         for (auto const* name : { "BlockOutline", "Hitboxes", "ChunkBorders", "Zoom", "ToggleSprintSneak",
-                                  "TextHotkey", "WAILA", "ThirdPersonNametag", "DebugInfo", "TabList",
+                                  "TextHotkey", "WAILA", "ThirdPersonNametag", "DebugInfo", "PlayerList",
                                   "ArmorHUD", "BreakIndicator", "ComboCounter", "CustomCoordinates",
                                   "SpeedDisplay", "Direction", "ItemCounter", "AutoGG", "Nickname",
                                   "DiscordPresence" }) {
