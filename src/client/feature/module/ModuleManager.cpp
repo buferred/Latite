@@ -135,7 +135,8 @@ ModuleManager::ModuleManager() {
         blockUnsupportedModule("Hitboxes");
         blockUnsupportedModule("ChunkBorders");
         blockUnsupportedModule("Zoom");
-        blockUnsupportedModule("ToggleSprintSneak");
+        // ToggleSprintSneak uses the verified world tick + Latite keyboard map on 1.26.70.
+        // Its old inputHandler and move-input hook paths are no longer used.
         blockUnsupportedModule("TextHotkey");
         blockUnsupportedModule("WAILA");
         blockUnsupportedModule("ThirdPersonNametag");
