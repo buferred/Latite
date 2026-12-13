@@ -264,7 +264,24 @@ void GenericHooks::ClientInputUpdateSystemInternal_tickUpdateClientInput(uintptr
                                                                          uintptr_t a10, uintptr_t a11, uintptr_t a12,
                                                                          uintptr_t a13, uintptr_t a14, uintptr_t a15,
                                                                          uintptr_t a16, uintptr_t a17, uintptr_t a18) {
-    SDK::MoveInputComponent* hand = SDK::ClientInstance::get()->getLocalPlayer()->getMoveInputComponent();
+    auto original = ClientInputUpdateSystem_tickBaseInputHook
+                        ? ClientInputUpdateSystem_tickBaseInputHook
+                              ->oFunc<decltype(&ClientInputUpdateSystemInternal_tickUpdateClientInput)>()
+                        : nullptr;
+    if (!original) return;
+
+    if (Latite::get().gameVersion == "1.26.70") {
+        original(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18);
+        return;
+    }
+
+    auto* client = SDK::ClientInstance::get();
+    auto* player = client ? client->getLocalPlayer() : nullptr;
+    SDK::MoveInputComponent* hand = player ? player->getMoveInputComponent() : nullptr;
+    if (!hand) {
+        original(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18);
+        return;
+    }
     {
         PluginManager::Event ev { L"pre-move", {}, true };
 
@@ -278,9 +295,7 @@ void GenericHooks::ClientInputUpdateSystemInternal_tickUpdateClientInput(uintptr
         if (Eventing::get().dispatch(ev)) return;
     }
 
-    ClientInputUpdateSystem_tickBaseInputHook
-        ->oFunc<decltype(&ClientInputUpdateSystemInternal_tickUpdateClientInput)>()(
-            a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18);
+    original(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18);
     {
         AfterMoveEvent ev { hand };
         Eventing::get().dispatch(ev);
