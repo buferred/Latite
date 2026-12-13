@@ -87,39 +87,50 @@ void Keystrokes::render(DrawUtil& dc, bool, bool inEditor) {
     // W, S, A, D keys
     // + sneak, space, LMB, RMB
 
-    // I fucking hate this, but Mojang decided to turn the input states into bits...
-#define CREATE_GET(field) \
-    [&] -> bool {         \
-        return field;     \
-    }
-
-    static std::array<Stroke, 2> mouseButtons = { Stroke(CREATE_GET(primaryClickState)),
-                                                  Stroke(CREATE_GET(secondaryClickState)) };
+    static std::array<Stroke, 2> mouseButtons = { Stroke([this]() { return primaryClickState; }),
+                                                  Stroke([this]() { return secondaryClickState; }) };
 
     static std::array<Keystroke, 6> keystrokes = {
-        Keystroke("forward",
-                  CREATE_GET(SDK::ClientInstance::get()->getLocalPlayer()->getMoveInputComponent()->rawInputState.up)),
-        Keystroke(
-            "left",
-            CREATE_GET(SDK::ClientInstance::get()->getLocalPlayer()->getMoveInputComponent()->rawInputState.left)),
-        Keystroke(
-            "back",
-            CREATE_GET(SDK::ClientInstance::get()->getLocalPlayer()->getMoveInputComponent()->rawInputState.down)),
-        Keystroke(
-            "right",
-            CREATE_GET(SDK::ClientInstance::get()->getLocalPlayer()->getMoveInputComponent()->rawInputState.right)),
-        Keystroke(
-            "sneak",
-            CREATE_GET(SDK::ClientInstance::get()->getLocalPlayer()->getMoveInputComponent()->rawInputState.sneakDown)),
-        Keystroke(
-            "jump",
-            CREATE_GET(SDK::ClientInstance::get()->getLocalPlayer()->getMoveInputComponent()->rawInputState.jumpDown))
+        Keystroke("forward", []() {
+            auto* client = SDK::ClientInstance::get();
+            auto* player = client ? client->getLocalPlayer() : nullptr;
+            auto* input = player ? player->getMoveInputComponent() : nullptr;
+            return input && input->rawInputState.up;
+        }),
+        Keystroke("left", []() {
+            auto* client = SDK::ClientInstance::get();
+            auto* player = client ? client->getLocalPlayer() : nullptr;
+            auto* input = player ? player->getMoveInputComponent() : nullptr;
+            return input && input->rawInputState.left;
+        }),
+        Keystroke("back", []() {
+            auto* client = SDK::ClientInstance::get();
+            auto* player = client ? client->getLocalPlayer() : nullptr;
+            auto* input = player ? player->getMoveInputComponent() : nullptr;
+            return input && input->rawInputState.down;
+        }),
+        Keystroke("right", []() {
+            auto* client = SDK::ClientInstance::get();
+            auto* player = client ? client->getLocalPlayer() : nullptr;
+            auto* input = player ? player->getMoveInputComponent() : nullptr;
+            return input && input->rawInputState.right;
+        }),
+        Keystroke("sneak", []() {
+            auto* client = SDK::ClientInstance::get();
+            auto* player = client ? client->getLocalPlayer() : nullptr;
+            auto* input = player ? player->getMoveInputComponent() : nullptr;
+            return input && input->rawInputState.sneakDown;
+        }),
+        Keystroke("jump", []() {
+            auto* client = SDK::ClientInstance::get();
+            auto* player = client ? client->getLocalPlayer() : nullptr;
+            auto* input = player ? player->getMoveInputComponent() : nullptr;
+            return input && input->rawInputState.jumpDown;
+        })
     };
 
-#undef CREATE_GET
-
     float ls = std::get<FloatValue>(lerpSpeed);
-    float lerpT = SDK::ClientInstance::get()->minecraft->timer->alpha * ls;
+    float lerpT = std::clamp(Latite::getRenderer().getDeltaTime() * 60.f, 0.f, 1.f) * ls;
 
     for (auto& key : keystrokes) {
         if (ls > 0.01f) {
