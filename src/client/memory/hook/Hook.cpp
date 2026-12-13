@@ -18,6 +18,13 @@ Hook::Hook(uintptr_t targetAddress, void* detourFunc, std::string const& hookNam
     tableSwapHook(tableSwap)
     , target(targetAddress) {
 
+    if (targetAddress == 0) {
+#ifdef LATITE_DEBUG
+        Logger::Warn("Skipping hook {} because its target address is unresolved", this->funcName);
+#endif
+        return;
+    }
+
     if (tableSwap) {
         auto res = vh::hook(reinterpret_cast<LPVOID*>(targetAddress), detourFunc, &this->funcPtr);
         if (res != 0) {
