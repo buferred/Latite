@@ -110,11 +110,16 @@ void Keystrokes::render(DrawUtil& dc, bool, bool inEditor) {
     std::array<Stroke, 2> mouseButtonStrokes = { Stroke(std::bind_front(&Keystrokes::primaryClickPressed, this)),
                                                  Stroke(std::bind_front(&Keystrokes::secondaryClickPressed, this)) };
 
-    static std::array<Keystroke, 6> keystrokes = {
-        Keystroke("forward", isForwardPressed), Keystroke("left", isLeftPressed),
-        Keystroke("back", isBackPressed), Keystroke("right", isRightPressed),
-        Keystroke("sneak", isSneakPressed), Keystroke("jump", isJumpPressed)
-    };
+    static std::vector<Keystroke> keystrokes = []() {
+        std::vector<Keystroke> result;
+        result.emplace_back("forward", isForwardPressed);
+        result.emplace_back("left", isLeftPressed);
+        result.emplace_back("back", isBackPressed);
+        result.emplace_back("right", isRightPressed);
+        result.emplace_back("sneak", isSneakPressed);
+        result.emplace_back("jump", isJumpPressed);
+        return result;
+    }();
 
     const float ls = std::get<FloatValue>(lerpSpeed);
     const float lerpT = std::clamp(Latite::getRenderer().getDeltaTime() * 60.f, 0.f, 1.f) * ls;
