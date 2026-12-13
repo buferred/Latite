@@ -1,6 +1,5 @@
 #include "pch.h"
 #include "MinecraftGame.h"
-#include "mc/common/utility/NonOwnerPointer.h"
 #include "util/memory.h"
 #include "mc/Addresses.h"
 
@@ -33,10 +32,10 @@ bool SDK::MinecraftGame::isCursorGrabbed() {
 }
 
 SDK::FontRepository* SDK::MinecraftGame::getFontRepository() {
-    // IMinecraftGame::getFontRepository(), Minecraft 1.26.70.3 primary vtable slot 0x3F.
-    // The engine returns a NotNullNonOwnerPtr<FontRepository const> value.
-    const auto repository = memory::callVirtual<NonOwnerPointer<FontRepository const>>(this, 0x3F);
-    return const_cast<FontRepository*>(repository.get());
+    // Minecraft 1.26.70.3: the engine getter loads mFontRepository directly from this + 0x760.
+    // Do not call the virtual getter through memory::callVirtual: its non-trivial 24-byte
+    // NotNullNonOwnerPtr return uses the member-function hidden-return ABI, not a free-function ABI.
+    return hat::member_at<FontRepository*>(this, 0x760);
 }
 
 SDK::ClientInstance* SDK::MinecraftGame::getPrimaryClientInstance() {
