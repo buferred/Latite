@@ -20,7 +20,9 @@ public:
     Hook(uintptr_t target, void* detour, std::string const& funcName = "A Hook", bool tableSwap = false);
     ~Hook() = default;
 
-    void enable() { MH_EnableHook(reinterpret_cast<void*>(target)); }
+    void enable() {
+        if (target != 0) MH_EnableHook(reinterpret_cast<void*>(target));
+    }
 
     template<typename Func>
     Func oFunc();
