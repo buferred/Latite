@@ -6,18 +6,27 @@ namespace SDK {
     public:
         CLASS_FIELD(std::vector<std::shared_ptr<class Font>>, fontList, 0x40);
 
+        bool isInitialized() {
+            return hat::member_at<bool>(this, 0x38);
+        }
+
         const std::unordered_map<std::string, uint64_t>& getFontToIdMap() {
             return hat::member_at<std::unordered_map<std::string, uint64_t>>(this, 0x58);
         }
 
         class Font* getMinecraftFont() {
-            static uint64_t id = UINT64_MAX;
+            if (!isInitialized()) return nullptr;
 
-            if (id == UINT64_MAX) id = this->getFontToIdMap().at("DefaultFont");
+            const auto& fontToId = getFontToIdMap();
+            const auto it = fontToId.find("DefaultFont");
+            if (it == fontToId.end() || it->second >= fontList.size()) return nullptr;
 
-            return fontList[id].get();
+            return fontList[static_cast<size_t>(it->second)].get();
         }
 
-        class Font* getSmoothFont() { return fontList[7].get(); }
+        class Font* getSmoothFont() {
+            if (!isInitialized() || fontList.size() <= 7) return nullptr;
+            return fontList[7].get();
+        }
     };
 }
