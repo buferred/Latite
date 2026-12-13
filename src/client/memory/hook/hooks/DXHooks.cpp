@@ -154,7 +154,7 @@ namespace {
     }
 
     using ResizeBuffers1Function =
-        HRESULT(__stdcall*)(IDXGISwapChain3*, UINT, UINT, UINT, DXGI_FORMAT, UINT, const UINT*, IUnknown* const*);
+    HRESULT(__stdcall*)(IDXGISwapChain3*, UINT, UINT, UINT, DXGI_FORMAT, UINT, const UINT*, IUnknown* const*);
 
     struct ResizeBuffers1Context {
         IDXGISwapChain3* chain;
