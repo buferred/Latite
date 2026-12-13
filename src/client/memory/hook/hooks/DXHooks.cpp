@@ -153,8 +153,8 @@ namespace {
         return static_cast<std::uint32_t>(ResizeBuffersImpl(static_cast<ResizeBuffersContext*>(rawContext)));
     }
 
-    using ResizeBuffers1Function =
-    HRESULT(__stdcall*)(IDXGISwapChain3*, UINT, UINT, UINT, DXGI_FORMAT, UINT, const UINT*, IUnknown* const*);
+    using ResizeBuffers1Function = HRESULT(__stdcall*)(IDXGISwapChain3*, UINT, UINT, UINT, DXGI_FORMAT, UINT,
+                                                       const UINT*, IUnknown* const*);
 
     struct ResizeBuffers1Context {
         IDXGISwapChain3* chain;
@@ -272,8 +272,16 @@ HRESULT __stdcall DXHooks::SwapChain_ResizeBuffers(IDXGISwapChain* chain, UINT B
 HRESULT __stdcall DXHooks::SwapChain3_ResizeBuffers1(IDXGISwapChain3* chain, UINT BufferCount, UINT Width, UINT Height,
                                                      DXGI_FORMAT NewFormat, UINT SwapChainFlags,
                                                      const UINT* pCreationNodeMask, IUnknown* const* ppPresentQueue) {
-    ResizeBuffers1Context call { chain, BufferCount, Width, Height, NewFormat, SwapChainFlags,
-                                 pCreationNodeMask, ppPresentQueue };
+    ResizeBuffers1Context call {
+        chain,
+        BufferCount,
+        Width,
+        Height,
+        NewFormat,
+        SwapChainFlags,
+        pCreationNodeMask,
+        ppPresentQueue,
+    };
 #ifdef LATITE_CRASH_REPORTING
     const auto result = DebugExceptionHandler::RunWithSehGuard(
         ResizeBuffers1SehThunk, &call, "Caught SEH exception in IDXGISwapChain3::ResizeBuffers1 hook");
