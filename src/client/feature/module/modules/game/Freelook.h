@@ -4,15 +4,17 @@
 class Freelook : public Module {
 public:
     Freelook();
-    virtual ~Freelook() {};
+    ~Freelook() override = default;
 
     void onCameraUpdate(Event&);
     void onPerspective(Event&);
+    void onTurnDelta(Event&);
 
     void onEnable() override;
     void onDisable() override;
 
 private:
-    Vec2 lastRot;
+    Vec2 lastRot {};
+    bool initialized = false;
     bool shouldHoldToToggle() override { return true; }
 };
