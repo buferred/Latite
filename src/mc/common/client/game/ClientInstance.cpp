@@ -4,6 +4,7 @@
 #include "MinecraftGame.h"
 #include "mc/Addresses.h"
 #include "mc/common/world/Minecraft.h"
+#include "client/Latite.h"
 
 std::atomic<SDK::ClientInstance*> SDK::ClientInstance::instance { nullptr };
 
@@ -24,12 +25,31 @@ SDK::MinecraftGame* SDK::ClientInstance::__get_minecraftGame() {
 }
 
 SDK::Minecraft* SDK::ClientInstance::__get_minecraft() {
+    // ClientInstance::minecraft (+0x1D0) is an unverified carried-over member on 1.26.70.3.
+    if (Latite::get().gameVersion == "1.26.70") return nullptr;
+
     auto* mc = hat::member_at<Minecraft*>(this, 0x1D0);
     if (!mc || static_cast<void*>(mc) == static_cast<void*>(MinecraftGame::get())) return nullptr;
     return mc;
 }
 
+SDK::LevelRenderer* SDK::ClientInstance::__get_levelRenderer() {
+    if (Latite::get().gameVersion == "1.26.70") return nullptr;
+    return hat::member_at<LevelRenderer*>(this, 0x1E0);
+}
+
+SDK::PacketSender* SDK::ClientInstance::__get_packetSender() {
+    if (Latite::get().gameVersion == "1.26.70") return nullptr;
+    return hat::member_at<PacketSender*>(this, 0x1F0);
+}
+
+SDK::ClientInputHandler* SDK::ClientInstance::__get_inputHandler() {
+    if (Latite::get().gameVersion == "1.26.70") return nullptr;
+    return hat::member_at<ClientInputHandler*>(this, 0x200);
+}
+
 SDK::BlockSource* SDK::ClientInstance::getRegion() {
+    if (Latite::get().gameVersion == "1.26.70") return nullptr;
     return memory::callVirtual<BlockSource*>(this, 0x0C);
 }
 
@@ -42,6 +62,7 @@ SDK::GuiData* SDK::ClientInstance::getGuiData() {
 }
 
 SDK::Options* SDK::ClientInstance::getOptions() {
+    if (Latite::get().gameVersion == "1.26.70") return nullptr;
     return hat::member_at<Options*>(this, 0xE00);
 }
 
