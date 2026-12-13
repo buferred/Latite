@@ -20,7 +20,8 @@ BehindYou::BehindYou()
 
 void BehindYou::onPerspective(Event& evG) {
     auto& ev = reinterpret_cast<PerspectiveEvent&>(evG);
-    if (SDK::ClientInstance::get()->minecraftGame->isCursorGrabbed()) {
+    auto* client = SDK::ClientInstance::get();
+    if (client && client->minecraftGame && client->minecraftGame->isCursorGrabbed()) {
         if (Latite::getKeyboard().isKeyDown(std::get<KeyValue>(this->bind))) {
             ev.getView() = 2 - this->pers.getSelectedKey(); // convert to actual mc perspective
         }
