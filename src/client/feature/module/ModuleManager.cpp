@@ -117,45 +117,6 @@ ModuleManager::ModuleManager() {
     this->items.push_back(std::make_shared<SkinStealer>());
     this->items.push_back(std::make_shared<KillNotification>());
 
-    if (Latite::get().gameVersion == "1.26.70") {
-        // These modules still use Bedrock members/ABIs that were carried forward from older
-        // versions but have not been verified on 1.26.70.3. Block them before config loading
-        // so a saved enabled=true value cannot execute those stale access paths.
-        auto blockUnsupportedModule = [this](char const* moduleName) {
-            for (auto& mod : items) {
-                if (mod->name() == moduleName) {
-                    mod->setBlocked(true);
-                    Logger::Warn("Module {} disabled: unsupported 1.26.70 ABI.", moduleName);
-                    return;
-                }
-            }
-        };
-
-        blockUnsupportedModule("BlockOutline");
-        blockUnsupportedModule("Hitboxes");
-        blockUnsupportedModule("ChunkBorders");
-        blockUnsupportedModule("Zoom");
-        // ToggleSprintSneak uses the verified world tick + Latite keyboard map on 1.26.70.
-        // Its old inputHandler and move-input hook paths are no longer used.
-        blockUnsupportedModule("TextHotkey");
-        blockUnsupportedModule("WAILA");
-        blockUnsupportedModule("ThirdPersonNametag");
-        blockUnsupportedModule("DebugInfo");
-        blockUnsupportedModule("PlayerList");
-        blockUnsupportedModule("ArmorHUD");
-        blockUnsupportedModule("BreakIndicator");
-        blockUnsupportedModule("ComboCounter");
-        blockUnsupportedModule("CustomCoordinates");
-        blockUnsupportedModule("SpeedDisplay");
-        blockUnsupportedModule("Direction");
-        blockUnsupportedModule("ItemCounter");
-        blockUnsupportedModule("AutoGG");
-        blockUnsupportedModule("Nickname");
-        blockUnsupportedModule("DiscordPresence");
-        blockUnsupportedModule("BowIndicator");
-        blockUnsupportedModule("HurtColor");
-    }
-
     for (auto& mod : items) {
         mod->onInit();
     }
