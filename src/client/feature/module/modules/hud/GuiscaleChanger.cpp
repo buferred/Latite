@@ -11,6 +11,9 @@ GuiscaleChanger::GuiscaleChanger()
                      FloatValue(0.5f), FloatValue(5.f), FloatValue(0.5f));
 }
 
-void GuiscaleChanger::onTick(Event& evGeneric) {
-    SDK::ClientInstance::get()->getGuiData()->updateGuiScale(std::get<FloatValue>(this->guiscale));
+void GuiscaleChanger::onTick(Event&) {
+    auto* client = SDK::ClientInstance::get();
+    auto* guiData = client ? client->getGuiData() : nullptr;
+    if (!guiData) return;
+    guiData->updateGuiScale(std::get<FloatValue>(this->guiscale));
 }
