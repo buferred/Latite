@@ -9,6 +9,7 @@
 #include "client/event/events/CharEvent.h"
 #include "client/render/Renderer.h"
 #include "client/Latite.h"
+#include "mc/common/client/game/MouseDevice.h"
 #include "client/feature/module/Module.h"
 #include "client/feature/module/ModuleManager.h"
 #include "util/DrawContext.h"
@@ -174,7 +175,7 @@ void ClickGUI::onRender(Event&) {
     if (!isActive()) justClicked = { false, false, false };
     dc.ctx->SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
 
-    Vec2& cursorPos = SDK::ClientInstance::get()->cursorPos;
+    Vec2 cursorPos = SDK::MouseDevice::getCursorPosition();
     auto accentColor = d2d::Color(Latite::get().getAccentColor().getMainColor());
     updateScrollbarDrag(cursorPos);
     if (!mouseButtons[0]) draggingScrollbar = false;
@@ -1179,7 +1180,7 @@ float ClickGUI::drawSetting(Setting* set, SettingGroup*, Vec2 const& pos, D2DUti
                             bool bypassClickThrough) {
     const float checkboxSize = rect.getWidth() * setting_height_relative;
     const float textSize = checkboxSize * 0.8f;
-    const auto cursorPos = SDK::ClientInstance::get()->cursorPos;
+    const auto cursorPos = SDK::MouseDevice::getCursorPosition();
     const float round = 0.1875f * checkboxSize;
     const bool rtl = Latite::get().getL10nData().isSelectedLanguageRightToLeft();
 
@@ -1823,7 +1824,7 @@ bool ClickGUI::shouldSelect(d2d::Rect rc, Vec2 const& pt) {
 }
 
 void ClickGUI::drawColorPicker() {
-    auto& cursorPos = SDK::ClientInstance::get()->cursorPos;
+    auto cursorPos = SDK::MouseDevice::getCursorPosition();
     const bool rtl = Latite::get().getL10nData().isSelectedLanguageRightToLeft();
     D2DUtil dc;
     dc.ctx->SetTarget(auxiliaryBitmap.Get());
