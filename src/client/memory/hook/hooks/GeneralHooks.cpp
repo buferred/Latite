@@ -53,7 +53,9 @@ void GenericHooks::MultiPlayerLevel__subTick(SDK::Level* level) {
     if (Latite::get().gameVersion == "1.26.70") {
         // ClientMessageQueue::doPrint calls ClientInstance::getLocalPlayer and GuiData::displayClientMessage.
         // The 1.26.70.3 display-call ABI has not been validated; keep this game-owned UI call out of the tick hook.
-        if (traceThisTick) Logger::Warn("[WorldHook] Queued client-message flush skipped: 1.26.70 GuiData display ABI is unverified.");
+        if (traceThisTick) {
+            Logger::Warn("[WorldHook] Queued client-message flush skipped: 1.26.70 GuiData display ABI is unverified.");
+        }
     } else {
         Latite::getClientMessageQueue().doPrint(100);
         if (traceThisTick) Logger::Info("[WorldHook] First client message flush completed.");
