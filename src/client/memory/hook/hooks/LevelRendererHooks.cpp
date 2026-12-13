@@ -7,23 +7,42 @@
 
 namespace {
     std::shared_ptr<Hook> renderLevelHook;
-}
 
-void LevelRendererHooks::LevelRenderer_renderLevel(SDK::LevelRenderer* lvl, SDK::ScreenContext* scn, void* unk) {
-    SDK::ScreenContext::instance3d = scn;
+    struct RenderLevelCall {
+        SDK::LevelRenderer* levelRenderer;
+        SDK::ScreenContext* screenContext;
+        void* unknown;
+    };
 
-    {
-        PluginManager::Event ev { L"render3d", {}, true };
-        if (Latite::getPluginManager().dispatchEvent(ev)) {
-            return;
+    void __cdecl renderLevelImpl(void* rawContext) {
+        auto* call = static_cast<RenderLevelCall*>(rawContext);
+        auto* lvl = call->levelRenderer;
+        auto* scn = call->screenContext;
+
+        SDK::ScreenContext::instance3d = scn;
+
+        {
+            PluginManager::Event ev { L"render3d", {}, true };
+            if (Latite::getPluginManager().dispatchEvent(ev)) return;
         }
-    }
 
-    renderLevelHook->oFunc<decltype(&LevelRenderer_renderLevel)>()(lvl, scn, unk);
-    {
+        using RenderLevelFunction = void(__fastcall*)(SDK::LevelRenderer*, SDK::ScreenContext*, void*);
+        auto original = renderLevelHook->oFunc<RenderLevelFunction>();
+        if (original) original(lvl, scn, call->unknown);
+
         RenderLevelEvent ev { lvl, scn };
         Eventing::get().dispatch(ev);
     }
+}
+
+void LevelRendererHooks::LevelRenderer_renderLevel(SDK::LevelRenderer* lvl, SDK::ScreenContext* scn, void* unk) {
+    RenderLevelCall call { lvl, scn, unk };
+#ifdef LATITE_CRASH_REPORTING
+    DebugExceptionHandler::RunVoidWithSehGuard(renderLevelImpl, &call,
+                                               "Caught SEH exception in LevelRenderer::renderLevel hook");
+#else
+    renderLevelImpl(&call);
+#endif
 }
 
 LevelRendererHooks::LevelRendererHooks() {
