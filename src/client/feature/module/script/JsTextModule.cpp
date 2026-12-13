@@ -5,6 +5,7 @@
 JsTextModule::JsTextModule(std::string const& name, std::wstring const& displayName, std::wstring const& desc, int key)
     : TextModule(name, displayName, desc, SCRIPT, 400.f, key) {
     script = JsScript::getThis();
+    JS::JsGetCurrentContext(&this->ctx);
 
     this->eventListeners[L"enable"] = {};
     this->eventListeners[L"disable"] = {};
