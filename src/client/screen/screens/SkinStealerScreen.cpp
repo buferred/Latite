@@ -473,10 +473,8 @@ void SkinStealerScreen::onRender(Event&) {
     if (std::abs(lerpScroll - scroll) < 0.1f) lerpScroll = scroll;
 
     if (rows.empty()) {
-        const std::wstring emptyMessage =
-            playerListUnavailable
-                ? L"Player list is unavailable on this game screen or game build."
-                : LocalizeString::get("client.screen.skinStealer.empty.name");
+        std::wstring emptyMessage = LocalizeString::get("client.screen.skinStealer.empty.name");
+        if (playerListUnavailable) emptyMessage = L"Player list is unavailable on this game screen or game build.";
         dc.drawText(listRect, emptyMessage,
                     d2d::Color::RGB(0xA8, 0xB4, 0xC8), Renderer::FontSelection::PrimaryRegular, 18.f * scale,
                     DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
