@@ -17,7 +17,7 @@ private:
     void onClick(Event& ev);
     void onRenderLayer(Event& ev);
     void onKey(Event& ev);
-    void renderModules(SDK::MinecraftUIRenderContext* ctx, bool forceMinecraftOnly = false);
+    void renderModules(SDK::MinecraftUIRenderContext* ctx);
     void renderModule(class HUDModule* mod, SDK::MinecraftUIRenderContext* ctx);
     void doDragging();
     void doSnapping(Vec2 const&);
