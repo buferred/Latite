@@ -312,25 +312,27 @@ void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx) {
     }
 
     auto* client = SDK::ClientInstance::get();
-    auto* guiData = client ? client->getGuiData() : nullptr;
-    if (!client || !guiData) return;
+    auto* guiData = ctx && client ? client->getGuiData() : nullptr;
+    if (ctx && (!client || !guiData)) return;
+
+    const Vec2 screenSize =
+        ctx ? guiData->screenSize
+            : Vec2(Latite::getRenderer().getScreenSize().width, Latite::getRenderer().getScreenSize().height);
     if (!lastScreenSize) {
-        lastScreenSize = guiData->screenSize;
-    } else {
-        if (*lastScreenSize != guiData->screenSize) {
-            Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
-                if (mod->isHud()) {
-                    HUDModule* rMod = reinterpret_cast<HUDModule*>(mod.get());
-                    Vec2 oPos = rMod->getRect().getPos();
-                    Vec2 oPercent = oPos / *lastScreenSize;
-                    Vec2 new_ = guiData->screenSize * oPercent;
-                    rMod->setPos(new_);
-                }
-            });
-        }
+        lastScreenSize = screenSize;
+    } else if (*lastScreenSize != screenSize) {
+        Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
+            if (mod->isHud()) {
+                HUDModule* rMod = reinterpret_cast<HUDModule*>(mod.get());
+                Vec2 oPos = rMod->getRect().getPos();
+                Vec2 oPercent = oPos / *lastScreenSize;
+                Vec2 new_ = screenSize * oPercent;
+                rMod->setPos(new_);
+            }
+        });
     }
 
-    lastScreenSize = guiData->screenSize;
+    lastScreenSize = screenSize;
 
     Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
         // Text modules are safe on Direct2D and must not disappear merely because the
@@ -343,9 +345,6 @@ void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx) {
         if (mod->isHud() && mod->isEnabled() && reinterpret_cast<HUDModule*>(mod.get())->isActive()) {
             auto hudModule = static_cast<HUDModule*>(mod.get());
             renderModule(hudModule, ctx);
-            const Vec2 screenSize =
-                ctx ? guiData->screenSize
-                    : Vec2(Latite::getRenderer().getScreenSize().width, Latite::getRenderer().getScreenSize().height);
             hudModule->storePos(screenSize);
         }
     });
