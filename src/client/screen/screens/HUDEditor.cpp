@@ -191,13 +191,11 @@ void HUDEditor::onRenderLayer(Event& evGeneric) {
             return;
         }
 
-        MCDrawUtil dc = { ev.getUIRenderContext(), Latite::get().getFont() };
-
-        auto& ss = SDK::ClientInstance::get()->getGuiData()->screenSize;
-        // if (isActive()) dc.fillRectangle({ 0.f, 0.f, ss.x, ss.y }, { 0.4f, 0.4f, 0.4f, 0.4f * this->anim });
-        dc.setImmediate(false);
-
-        this->renderModules(ev.getUIRenderContext());
+        if (auto* font = Latite::get().getFont()) {
+            MCDrawUtil dc = { ev.getUIRenderContext(), font };
+            dc.setImmediate(false);
+            this->renderModules(ev.getUIRenderContext());
+        }
         keepModulesInBounds(SDK::ClientInstance::get()->getGuiData()->screenSize);
     }
 
