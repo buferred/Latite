@@ -40,16 +40,23 @@ namespace {
         }
 
         const DWORD protection = info.Protect & 0xFF;
-        return protection == PAGE_EXECUTE || protection == PAGE_EXECUTE_READ ||
-               protection == PAGE_EXECUTE_READWRITE || protection == PAGE_EXECUTE_WRITECOPY;
+        switch (protection) {
+        case PAGE_EXECUTE:
+        case PAGE_EXECUTE_READ:
+        case PAGE_EXECUTE_READWRITE:
+        case PAGE_EXECUTE_WRITECOPY:
+            return true;
+        default:
+            return false;
+        }
     }
 
     void WarnInvalidNetworkPointer(const char* field, const void* pointer) {
         static std::atomic_bool warningLogged { false };
         if (warningLogged.exchange(true, std::memory_order_acq_rel)) return;
 
-        Logger::Warn("Skipping server connection metadata: {} is not a readable 1.26.70 object ({}).",
-                     field, reinterpret_cast<uintptr_t>(pointer));
+        Logger::Warn("Skipping server connection metadata: {} is not a readable 1.26.70 object ({}).", field,
+                     reinterpret_cast<uintptr_t>(pointer));
     }
 }
 
@@ -59,15 +66,13 @@ SDK::RemoteConnectorComposite* SDK::RemoteConnectorComposite::get() {
     auto* clientInstance = ClientInstance::get();
     if (!IsReadableRange(clientInstance, sizeof(void*))) return nullptr;
 
-    auto** packetSenderField =
-        reinterpret_cast<PacketSender**>(reinterpret_cast<uintptr_t>(clientInstance) + 0x1F0);
+    auto** packetSenderField = reinterpret_cast<PacketSender**>(reinterpret_cast<uintptr_t>(clientInstance) + 0x1F0);
     if (!IsReadableRange(packetSenderField, sizeof(*packetSenderField))) return nullptr;
 
     auto* packetSender = *packetSenderField;
     if (!IsReadableRange(packetSender, 0x28)) return nullptr;
 
-    auto** networkSystemField =
-        reinterpret_cast<NetworkSystem**>(reinterpret_cast<uintptr_t>(packetSender) + 0x20);
+    auto** networkSystemField = reinterpret_cast<NetworkSystem**>(reinterpret_cast<uintptr_t>(packetSender) + 0x20);
     if (!IsReadableRange(networkSystemField, sizeof(*networkSystemField))) return nullptr;
 
     auto* networkSystem = *networkSystemField;
