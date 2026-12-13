@@ -1,8 +1,13 @@
 #pragma once
 #include "../../Module.h"
 
+namespace SDK {
+    class Level;
+}
+
 class Hitboxes : public Module {
 public:
+    void onTick(TickEvent& event);
     void onRenderLevel(RenderLevelEvent& event);
 
     Hitboxes();
@@ -26,4 +31,6 @@ private:
 
     ValueType localPlayer = BoolValue(true);
     ValueType items = BoolValue(true);
+
+    SDK::Level* currentLevel = nullptr;
 };
