@@ -5,6 +5,8 @@ class RenderLevelEvent;
 
 #include "../../Module.h"
 #include "util/LMath.h"
+#include <cstdint>
+#include <optional>
 
 namespace SDK {
     class Level;
