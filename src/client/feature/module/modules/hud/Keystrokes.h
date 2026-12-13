@@ -55,6 +55,8 @@ private:
     Vec2 drawKeystroke(DrawUtil& ctx, Vec2 const& pos, Keystroke& stroke);
 
     void onClick(Event& evG);
+    bool primaryClickPressed() const { return primaryClickState; }
+    bool secondaryClickPressed() const { return secondaryClickState; }
 
     bool primaryClickState = false;
     bool secondaryClickState = false;
