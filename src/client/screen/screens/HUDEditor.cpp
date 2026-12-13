@@ -7,6 +7,7 @@
 #include "client/event/Eventing.h"
 #include "client/event/events/DrawHUDModulesEvent.h"
 #include "client/Latite.h"
+#include "mc/common/client/game/MouseDevice.h"
 #include "client/config/ConfigManager.h"
 #include "client/localization/LocalizeString.h"
 #include "client/feature/module/ModuleManager.h"
@@ -67,7 +68,7 @@ void HUDEditor::onRender(Event& ev) {
         }
         Latite::getRenderer().getDeviceContext()->Flush();
 
-        auto& cursorPos = SDK::ClientInstance::get()->cursorPos;
+        auto cursorPos = SDK::MouseDevice::getCursorPosition();
 
         // Center Button
         {
@@ -127,7 +128,7 @@ void HUDEditor::onClick(Event& evGeneric) {
 
         if (!hudMod->isActive()) return;
 
-        if (!shouldSelect(hudMod->getRect(), SDK::ClientInstance::get()->cursorPos)) return;
+        if (!shouldSelect(hudMod->getRect(), SDK::MouseDevice::getCursorPosition())) return;
         ev.setCancelled(true);
 
         if (ev.getMouseButton() == 4) {
@@ -327,7 +328,7 @@ void HUDEditor::renderModule(HUDModule* mod, SDK::MinecraftUIRenderContext* ctx)
     SDK::Font* mcFont = ctx ? Latite::get().getFont() : nullptr;
     if (ctx && !mcFont) return;
 
-    auto& cursorPos = SDK::ClientInstance::get()->cursorPos;
+    auto cursorPos = SDK::MouseDevice::getCursorPosition();
     bool hovering = shouldSelect(mod->getRect(), cursorPos);
 
     if (!ctx) {
@@ -369,7 +370,7 @@ void HUDEditor::renderModule(HUDModule* mod, SDK::MinecraftUIRenderContext* ctx)
 }
 
 void HUDEditor::doDragging() {
-    auto& cursorPos = SDK::ClientInstance::get()->cursorPos;
+    auto cursorPos = SDK::MouseDevice::getCursorPosition();
 
     bool isDown = mouseButtons[0];
     if (dragMod) {
@@ -403,7 +404,7 @@ void HUDEditor::doDragging() {
 void HUDEditor::doSnapping(Vec2 const&) {
     auto ssx = Latite::getRenderer().getScreenSize();
     Vec2 ss = { ssx.width, ssx.height };
-    auto& mousePos = SDK::ClientInstance::get()->cursorPos;
+    auto mousePos = SDK::MouseDevice::getCursorPosition();
 
     std::vector<float> snapLinesX = { 0.f, ss.x / 4.f, ss.x / 2.f, ss.x / 2 + (ss.x / 4), ss.x };
     std::vector<float> snapLinesY = { ss.y / 2.f };
