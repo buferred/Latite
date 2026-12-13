@@ -6,9 +6,7 @@ namespace SDK {
     public:
         CLASS_FIELD(std::vector<std::shared_ptr<class Font>>, fontList, 0x40);
 
-        bool isInitialized() {
-            return hat::member_at<bool>(this, 0x38);
-        }
+        bool isInitialized() { return hat::member_at<bool>(this, 0x38); }
 
         const std::unordered_map<std::string, uint64_t>& getFontToIdMap() {
             return hat::member_at<std::unordered_map<std::string, uint64_t>>(this, 0x58);
