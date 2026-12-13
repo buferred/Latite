@@ -193,6 +193,7 @@ bool Renderer::init(IDXGISwapChain* chain) {
         bufferCount = 3;
         isDX11 = false;
         Logger::Info("Using DX12");
+        Logger::Info("[Renderer] DX12 queue validated; creating D3D11On12 device.");
 
 #if LATITE_DEBUG
         ComPtr<ID3D12InfoQueue> infoQueue;
@@ -259,6 +260,8 @@ bool Renderer::init(IDXGISwapChain* chain) {
             return false;
         }
 
+        Logger::Info("[Renderer] D3D11On12 device created.");
+
         HRESULT on12InterfaceHr = d3dDevice->QueryInterface(d3d11On12Device.ReleaseAndGetAddressOf());
         if (FAILED(on12InterfaceHr) || !d3d11On12Device) {
             Logger::Fatal("ID3D11On12Device QueryInterface failed: hr=0x{:08X}, d3dDevice=0x{:X}, commandQueue=0x{:X}",
@@ -277,6 +280,7 @@ bool Renderer::init(IDXGISwapChain* chain) {
     }
 
     createDeviceIndependentResources();
+    Logger::Info("[Renderer] Device-independent Direct2D resources created.");
 
     HRESULT dxgiHr = d3dDevice->QueryInterface(dxgiDevice.ReleaseAndGetAddressOf());
     if (FAILED(dxgiHr) || !dxgiDevice) {
@@ -289,6 +293,7 @@ bool Renderer::init(IDXGISwapChain* chain) {
     ThrowIfFailed(d2dDevice->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_ENABLE_MULTITHREADED_OPTIMIZATIONS,
                                                  d2dCtx.GetAddressOf()));
     d2dCtx->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+    Logger::Info("[Renderer] Direct2D device context created.");
 
     renderTargets.clear();
     d3d11Targets.clear();
@@ -327,9 +332,11 @@ bool Renderer::init(IDXGISwapChain* chain) {
         ThrowIfFailed(d2dCtx->CreateBitmapFromDxgiSurface(surf.Get(), &prop, &targ));
         renderTargets.push_back(targ);
     }
+    Logger::Info("[Renderer] Created {} swap-chain render targets.", bufferCount);
 
     // brushes
     createDeviceDependentResources();
+    Logger::Info("[Renderer] Device-dependent drawing resources created.");
 
     // blur buffers
     blurBuffers = { 0 };
@@ -348,8 +355,10 @@ bool Renderer::init(IDXGISwapChain* chain) {
     hasInit.store(true, std::memory_order_release);
     firstInit = true;
 
+    Logger::Info("[Renderer] Core resources ready; dispatching RendererInitEvent.");
     RendererInitEvent ev {};
     Eventing::get().dispatch(ev);
+    Logger::Info("[Renderer] RendererInitEvent completed; renderer initialization finished.");
 
     return true;
 }
