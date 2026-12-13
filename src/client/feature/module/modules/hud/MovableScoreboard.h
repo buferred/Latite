@@ -14,7 +14,7 @@ public:
     void updatePos();
 
 private:
-    SDK::UIControl* sidebar;
+    SDK::UIControl* sidebar = nullptr;
 
     Vec2 newPos = {};
 };
