@@ -80,7 +80,35 @@ bool Keyboard::isKeyDown(int vKey) {
 }
 
 int Keyboard::getMappedKey(std::string const& name) {
-    return SDK::ClientInstance::get()->inputHandler->mappingFactory->defaultKeyboardLayout->findValue(name);
+    if (Latite::get().gameVersion == "1.26.70") {
+        // ClientInstance::inputHandler is intentionally unavailable on 1.26.70.3 until its
+        // new layout/mapping offsets are verified. Preserve the standard Bedrock defaults for
+        // the built-in modules that only need their common movement and UI bindings.
+        if (name == "forward") return 'W';
+        if (name == "left") return 'A';
+        if (name == "back") return 'S';
+        if (name == "right") return 'D';
+        if (name == "jump" || name == "space") return VK_SPACE;
+        if (name == "sneak") return VK_SHIFT;
+        if (name == "sprint") return VK_CONTROL;
+        if (name == "inventory") return 'E';
+        if (name == "drop") return 'Q';
+        if (name == "chat") return 'T';
+        if (name == "command") return VK_OEM_2;
+        if (name == "pause") return VK_ESCAPE;
+        if (name == "pickItem") return VK_MBUTTON;
+        if (name == "attack") return VK_LBUTTON;
+        if (name == "use") return VK_RBUTTON;
+        if (name == "togglePerspective") return VK_F5;
+        if (name == "toggleHud") return VK_F1;
+        return 0;
+    }
+
+    auto* client = SDK::ClientInstance::get();
+    auto* inputHandler = client ? client->inputHandler : nullptr;
+    auto* mappingFactory = inputHandler ? inputHandler->mappingFactory : nullptr;
+    auto* keyboardLayout = mappingFactory ? mappingFactory->defaultKeyboardLayout : nullptr;
+    return keyboardLayout ? keyboardLayout->findValue(name) : 0;
 }
 
 void Keyboard::setControllerButtonState(int key, bool isDown) {
