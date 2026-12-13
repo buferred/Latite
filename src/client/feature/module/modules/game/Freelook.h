@@ -15,6 +15,9 @@ public:
 
 private:
     Vec2 lastRot {};
+    Vec2 lockedPlayerRotation {};
+    float lockedHeadYaw = 0.f;
+    float lockedBodyYaw = 0.f;
     bool initialized = false;
     bool shouldHoldToToggle() override { return true; }
 };
