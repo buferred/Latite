@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "Hitboxes.h"
 #include <util/DrawUtil3D.h>
+#include <mc/common/client/renderer/MaterialPtr.h>
 #include <mc/common/world/level/Level.h>
 #include "client/event/events/RenderLevelEvent.h"
 #include "client/event/events/TickEvent.h"
