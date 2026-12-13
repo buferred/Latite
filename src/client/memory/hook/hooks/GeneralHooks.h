@@ -11,7 +11,6 @@ class GenericHooks : public HookGroup {
     static LRESULT __fastcall MainWindow__windowProcCallback(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     static bool __fastcall Mouse_processInputQueue(void* a1, void* a2, void* a3);
     static BOOL __stdcall hkLoadLibraryW(LPCWSTR lib);
-    static int __fastcall RakPeer_getAveragePing(void* obj, char* guidOrAddy);
     static void __fastcall LocalPlayer_applyTurnDelta(void* obj, Vec2& vec);
     static void __fastcall ClientInputUpdateSystemInternal_tickUpdateClientInput(
         uintptr_t** a1, void* a2, uintptr_t* a3, uintptr_t a4, uintptr_t a5, uintptr_t a6, uintptr_t a7, uintptr_t a8,
