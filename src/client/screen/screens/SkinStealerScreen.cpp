@@ -61,6 +61,7 @@ void SkinStealerScreen::rebuildRows() {
 
     SDK::Level* level = getCurrentLevel();
     auto playerList = level ? level->getPlayerList() : nullptr;
+    playerListUnavailable = level == nullptr;
     if (!playerList) {
         playerListSignature = 0;
         rowsDirty = false;
@@ -472,9 +473,12 @@ void SkinStealerScreen::onRender(Event&) {
     if (std::abs(lerpScroll - scroll) < 0.1f) lerpScroll = scroll;
 
     if (rows.empty()) {
-        dc.drawText(listRect, LocalizeString::get("client.screen.skinStealer.empty.name"),
-                    d2d::Color::RGB(0xA8, 0xB4, 0xC8), Renderer::FontSelection::PrimaryRegular, 18.f * scale,
-                    DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+        const std::wstring emptyMessage =
+            playerListUnavailable ? L"Player list is unavailable on this game screen or game build."
+                                  : LocalizeString::get("client.screen.skinStealer.empty.name");
+        dc.drawText(listRect, emptyMessage, d2d::Color::RGB(0xA8, 0xB4, 0xC8),
+                    Renderer::FontSelection::PrimaryRegular, 18.f * scale, DWRITE_TEXT_ALIGNMENT_CENTER,
+                    DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
         return;
     }
 
