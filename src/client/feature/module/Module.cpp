@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "Module.h"
+#include "util/Logger.h"
 
 #include "client/event/events/RenderLayerEvent.h"
 #include "client/event/events/RenderOverlayEvent.h"
@@ -13,6 +14,19 @@ void Module::loadConfig(SettingGroup& resolvedGroup) {
     resolvedGroup.forEach([&](std::shared_ptr<Setting> set) {
         this->settings->forEach([&](std::shared_ptr<Setting> modSet) {
             if (modSet->name() == set->name()) {
+                if (modSet->name() == "enabled") {
+                    const bool enabled = std::get<BoolValue>(set->resolvedValue);
+                    Logger::Info("[ModuleConfig] {}: applying enabled={}", this->name(), enabled);
+                    std::visit(
+                        [&](auto&& obj) {
+                            *modSet->value = obj;
+                            modSet->update();
+                        },
+                        set->resolvedValue);
+                    Logger::Info("[ModuleConfig] {}: enabled setting applied", this->name());
+                    return;
+                }
+
                 std::visit(
                     [&](auto&& obj) {
                         *modSet->value = obj;
