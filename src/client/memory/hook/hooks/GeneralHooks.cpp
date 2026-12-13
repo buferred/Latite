@@ -21,7 +21,6 @@ namespace {
     std::shared_ptr<Hook> Mouse_processInputQueueHook;
     std::shared_ptr<Hook> LoadLibraryWHook;
     std::shared_ptr<Hook> LoadLibraryAHook;
-    std::shared_ptr<Hook> AveragePingHook;
     std::shared_ptr<Hook> TurnDeltaHook;
     std::shared_ptr<Hook> ClientInputUpdateSystem_tickBaseInputHook;
     std::shared_ptr<Hook> ViewBobHook;
@@ -188,13 +187,6 @@ BOOL __stdcall GenericHooks::hkLoadLibraryW(LPCWSTR lib) {
     abort();
 #endif
     return 0;
-}
-
-int __fastcall GenericHooks::RakPeer_getAveragePing(void* obj, char* guidOrAddy) {
-    int ping = AveragePingHook->oFunc<decltype(&RakPeer_getAveragePing)>()(obj, guidOrAddy);
-    AveragePingEvent ev { ping };
-    Eventing::get().dispatch(ev);
-    return ping;
 }
 
 void __fastcall GenericHooks::LocalPlayer_applyTurnDelta(void* obj, Vec2& rot) {
@@ -471,10 +463,6 @@ GenericHooks::GenericHooks()
 
     Mouse_processInputQueueHook =
         addHook(Signatures::Mouse_processInputQueue.result, Mouse_processInputQueue, "Mouse::processInputQueue");
-
-    AveragePingHook =
-        addHook(Signatures::RakPeer_GetAveragePing.result, RakPeer_getAveragePing, "RakPeer::GetAveragePing");
-
     TurnDeltaHook = addHook(Signatures::LocalPlayer_applyTurnDelta.result, LocalPlayer_applyTurnDelta,
                             "LocalPlayer::applyTurnDelta");
 
