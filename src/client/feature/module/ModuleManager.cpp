@@ -131,31 +131,26 @@ ModuleManager::ModuleManager() {
             }
         };
 
-        constexpr std::array unsupportedModules {
-            "BlockOutline",
-            "Hitboxes",
-            "ChunkBorders",
-            "Zoom",
-            "ToggleSprintSneak",
-            "TextHotkey",
-            "WAILA",
-            "ThirdPersonNametag",
-            "DebugInfo",
-            "PlayerList",
-            "ArmorHUD",
-            "BreakIndicator",
-            "ComboCounter",
-            "CustomCoordinates",
-            "SpeedDisplay",
-            "Direction",
-            "ItemCounter",
-            "AutoGG",
-            "Nickname",
-            "DiscordPresence",
-        };
-        for (auto const* name : unsupportedModules) {
-            blockUnsupportedModule(name);
-        }
+        blockUnsupportedModule("BlockOutline");
+        blockUnsupportedModule("Hitboxes");
+        blockUnsupportedModule("ChunkBorders");
+        blockUnsupportedModule("Zoom");
+        blockUnsupportedModule("ToggleSprintSneak");
+        blockUnsupportedModule("TextHotkey");
+        blockUnsupportedModule("WAILA");
+        blockUnsupportedModule("ThirdPersonNametag");
+        blockUnsupportedModule("DebugInfo");
+        blockUnsupportedModule("PlayerList");
+        blockUnsupportedModule("ArmorHUD");
+        blockUnsupportedModule("BreakIndicator");
+        blockUnsupportedModule("ComboCounter");
+        blockUnsupportedModule("CustomCoordinates");
+        blockUnsupportedModule("SpeedDisplay");
+        blockUnsupportedModule("Direction");
+        blockUnsupportedModule("ItemCounter");
+        blockUnsupportedModule("AutoGG");
+        blockUnsupportedModule("Nickname");
+        blockUnsupportedModule("DiscordPresence");
     }
 
     for (auto& mod : items) {
