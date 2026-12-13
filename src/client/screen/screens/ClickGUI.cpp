@@ -815,10 +815,12 @@ void ClickGUI::onRender(Event&) {
                     RectF activeRail;
                     if (rtl) {
                         activeRail = { modRectActual.right - railWidth, modRectActual.top + 5.f * adaptedScale,
-                                       modRectActual.right - 0.5f * adaptedScale, modRectActual.bottom - 5.f * adaptedScale };
+                                       modRectActual.right - 0.5f * adaptedScale,
+                                       modRectActual.bottom - 5.f * adaptedScale };
                     } else {
                         activeRail = { modRectActual.left + 0.5f * adaptedScale, modRectActual.top + 5.f * adaptedScale,
-                                       modRectActual.left + railWidth, modRectActual.bottom - 5.f * adaptedScale };
+                                       modRectActual.left + railWidth,
+                                       modRectActual.bottom - 5.f * adaptedScale };
                     }
                     dc.fillRoundedRectangle(activeRail, accentColor.asAlpha(0.9f), railWidth * 0.5f);
                 }
