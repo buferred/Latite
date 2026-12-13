@@ -21,9 +21,12 @@ namespace {
 
     void __fastcall updateImpl(SDK::MinecraftGame* game) {
         BEGIN_ERROR_HANDLER
+        static std::atomic<bool> firstDispatch { true };
         SDK::MinecraftGame::capture(game);
         _updateHook->oFunc<decltype(&updateImpl)>()(game);
         if (!dispatchEnabled.load(std::memory_order_acquire)) return;
+        const bool traceThisUpdate = firstDispatch.exchange(false, std::memory_order_acq_rel);
+        if (traceThisUpdate) Logger::Info("[GameHook] First MinecraftGame::_update dispatch entered after vanilla update.");
         UpdateEvent ev {};
 
         {
@@ -32,6 +35,7 @@ namespace {
         }
 
         Eventing::get().dispatch(ev);
+        if (traceThisUpdate) Logger::Info("[GameHook] First UpdateEvent dispatch completed.");
         END_ERROR_HANDLER
     }
 
