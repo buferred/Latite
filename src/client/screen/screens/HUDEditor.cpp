@@ -23,8 +23,6 @@
 
 HUDEditor::HUDEditor()
     : dragMod(nullptr) {
-    this->key = Latite::get().getMenuKey();
-
     Eventing::get().listen<RenderOverlayEvent>(this, (EventListenerFunc)&HUDEditor::onRender, 2, true);
     Eventing::get().listen<RenderLayerEvent>(this, (EventListenerFunc)&HUDEditor::onRenderLayer, 1, true);
     Eventing::get().listen<ClickEvent>(this, (EventListenerFunc)&HUDEditor::onClick, 4);
@@ -153,9 +151,15 @@ void HUDEditor::onRenderLayer(Event& evGeneric) {
     }
 
     auto& ev = static_cast<RenderLayerEvent&>(evGeneric);
-    bool mcRenderer = Latite::get().useMinecraftRenderer();
+    auto* screenView = ev.getScreenView();
+    if (!screenView || !screenView->visualTree || !screenView->visualTree->rootControl) return;
 
-    if (ev.getScreenView()->visualTree->rootControl->name == "debug_screen") {
+    auto* rootControl = screenView->visualTree->rootControl;
+    auto* client = SDK::ClientInstance::get();
+    const bool cursorGrabbed = client && client->minecraftGame && client->minecraftGame->isCursorGrabbed();
+    const bool mcRenderer = Latite::get().useMinecraftRenderer();
+
+    if (rootControl->name == "debug_screen") {
         if (isActive() || SDK::ClientInstance::get()->minecraftGame->isCursorGrabbed()) {
             Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
                 if (mod->isHud() && mod->isEnabled() && reinterpret_cast<HUDModule*>(mod.get())->isActive() &&
@@ -187,20 +191,20 @@ void HUDEditor::onRenderLayer(Event& evGeneric) {
             });
         }
 
-        if (!mcRenderer) {
-            this->renderModules(ev.getUIRenderContext(), true);
-            return;
-        }
-
-        if (auto* font = Latite::get().getFont()) {
-            MCDrawUtil dc = { ev.getUIRenderContext(), font };
-            dc.setImmediate(false);
-            this->renderModules(ev.getUIRenderContext());
-        }
-        keepModulesInBounds(SDK::ClientInstance::get()->getGuiData()->screenSize);
     }
 
-    if (!SDK::ClientInstance::get()->minecraftGame->isCursorGrabbed()) {
+    // HUD elements belong on the live HUD layer, not debug_screen. The Minecraft renderer
+    // is also used for per-module forceMinecraftRenderer modules when the global switch is off.
+    if (rootControl->name == "hud_screen") {
+        if (ev.getUIRenderContext() && Latite::get().getFont()) {
+            this->renderModules(ev.getUIRenderContext());
+        }
+        if (client && client->getGuiData()) {
+            keepModulesInBounds(client->getGuiData()->screenSize);
+        }
+    }
+
+    if (!cursorGrabbed) {
         Latite::getModuleManager().forEach([](std::shared_ptr<Module> mod) {
             if (mod->isEnabled() && mod->shouldHoldToToggle()) {
                 mod->setEnabled(false);
@@ -276,7 +280,7 @@ void HUDEditor::onKey(Event& evGeneric) {
     ev.setCancelled();
 }
 
-void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx, bool forceMinecraftOnly) {
+void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx) {
     if (!isActive() && Latite::getModuleManager().shouldHideModulesForTabList()) {
         return;
     }
@@ -308,11 +312,10 @@ void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx, bool forceMine
 
     if (isActive() || SDK::ClientInstance::get()->minecraftGame->isCursorGrabbed()) {
         Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
-            if (!Latite::get().useMinecraftRenderer()) {
-                if ((forceMinecraftOnly || Latite::get().useMinecraftRenderer()) ^
-                    static_cast<Module*>(mod.get())->forceMinecraftRenderer())
-                    return;
-            }
+            const bool moduleUsesMinecraftRenderer =
+                Latite::get().useMinecraftRenderer() || mod->forceMinecraftRenderer();
+            if ((ctx != nullptr) != moduleUsesMinecraftRenderer) return;
+
             if (mod->isHud() && mod->isEnabled() && reinterpret_cast<HUDModule*>(mod.get())->isActive()) {
                 auto hudModule = static_cast<HUDModule*>(mod.get());
                 renderModule(hudModule, ctx);
