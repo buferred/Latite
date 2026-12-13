@@ -3,6 +3,8 @@
 #include "util/Logger.h"
 #include "mc/common/client/player/LocalPlayer.h"
 #include "mc/common/client/game/ClientInstance.h"
+#include "client/Latite.h"
+#include <atomic>
 
 void ClientMessageQueue::doPrint(int numMessages) {
     lock.lock();
@@ -39,6 +41,14 @@ void ClientMessageQueue::push(std::wstring const& message) {
 }
 
 void ClientMessageQueue::display(std::string const& message) {
+    if (Latite::get().gameVersion == "1.26.70") {
+        static std::atomic<bool> warned { false };
+        if (!warned.exchange(true, std::memory_order_acq_rel)) {
+            Logger::Warn("[Chat] Client message display skipped: 1.26.70 GuiData display ABI is unverified.");
+        }
+        return;
+    }
+
     auto cInst = SDK::ClientInstance::get();
     auto lp = cInst->getLocalPlayer();
     if (lp) {
