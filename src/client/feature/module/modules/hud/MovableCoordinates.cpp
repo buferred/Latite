@@ -18,41 +18,51 @@ void MovableCoordinates::render(DrawUtil& ctx, bool isDefault, bool inEditor) {
 }
 
 void MovableCoordinates::onRenderLayer(Event& evG) {
-    RenderLayerEvent& ev = reinterpret_cast<RenderLayerEvent&>(evG);
-    SDK::LocalPlayer* localPlayer = SDK::ClientInstance::get()->getLocalPlayer();
-
-    if (!localPlayer) {
-        this->vanillaCoordinates = nullptr;
+    auto& ev = reinterpret_cast<RenderLayerEvent&>(evG);
+    auto* view = ev.getScreenView();
+    if (!view || !view->visualTree || !view->visualTree->rootControl) {
+        vanillaCoordinates = nullptr;
         return;
     }
 
-    if (this->isActive() && this->isEnabled()) {
-        if (ev.getScreenView()->visualTree->rootControl->name == "hud_screen") {
-            this->vanillaCoordinates =
-                ev.getScreenView()->visualTree->rootControl->findFirstDescendantWithName("player_position");
-            float guiScale = SDK::ClientInstance::get()->getGuiData()->guiScale;
+    auto* root = view->visualTree->rootControl;
+    if (root->name != "hud_screen") {
+        // ScreenViews own their UI controls. Never keep a pointer from an old tree across
+        // a screen transition; the next HUD tree will provide a fresh player_position.
+        vanillaCoordinates = nullptr;
+        return;
+    }
 
-            if (this->vanillaCoordinates) {
-                if (std::get<BoolValue>(this->hideVanillaCoordinates)) {
-                    vanillaCoordinates->position = { 9999.f, 9999.f }; // very scuffed
-                    updatePos();
-                } else {
-                    vanillaCoordinates->position = { rect.left / guiScale, rect.top / guiScale };
-                    updatePos();
+    auto* client = SDK::ClientInstance::get();
+    auto* player = client ? client->getLocalPlayer() : nullptr;
+    auto* guiData = client ? client->getGuiData() : nullptr;
+    if (!player || !guiData || guiData->guiScale <= 0.f) {
+        vanillaCoordinates = nullptr;
+        return;
+    }
 
-                    this->rect.right = rect.left + vanillaCoordinates->bounds.x * guiScale;
-                    this->rect.bottom = rect.top + vanillaCoordinates->bounds.y * guiScale;
-                }
-            }
+    if (isActive() && isEnabled()) {
+        vanillaCoordinates = root->findFirstDescendantWithName("player_position");
+        if (!vanillaCoordinates) return;
+
+        if (std::get<BoolValue>(hideVanillaCoordinates)) {
+            vanillaCoordinates->position = { 9999.f, 9999.f };
+        } else {
+            vanillaCoordinates->position = { rect.left / guiData->guiScale, rect.top / guiData->guiScale };
+            rect.right = rect.left + vanillaCoordinates->bounds.x * guiData->guiScale;
+            rect.bottom = rect.top + vanillaCoordinates->bounds.y * guiData->guiScale;
         }
-    } else if (!this->isEnabled() && this->vanillaCoordinates) {
-        vanillaCoordinates->position = { 3.f, 52.f }; // default vanilla coordinates position
         updatePos();
+    } else if (!isEnabled() && vanillaCoordinates) {
+        vanillaCoordinates->position = { 3.f, 52.f };
+        updatePos();
+        vanillaCoordinates = nullptr;
     }
 }
 
 void MovableCoordinates::updatePos() {
+    if (!vanillaCoordinates) return;
     vanillaCoordinates->getDescendants([](std::shared_ptr<SDK::UIControl> control) {
-        control->updatePos();
+        if (control) control->updatePos();
     });
 }
