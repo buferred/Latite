@@ -10,10 +10,8 @@
 namespace {
     bool IsMemoryRangeReadable(const void* pointer, size_t size) {
         const uintptr_t address = reinterpret_cast<uintptr_t>(pointer);
-        if (!pointer || address < 0x10000 || size == 0 ||
-            size > std::numeric_limits<uintptr_t>::max() - address) {
-            return false;
-        }
+        if (!pointer || address < 0x10000 || size == 0) return false;
+        if (size > std::numeric_limits<uintptr_t>::max() - address) return false;
 
         MEMORY_BASIC_INFORMATION info {};
         if (VirtualQuery(pointer, &info, sizeof(info)) != sizeof(info) || info.State != MEM_COMMIT ||
@@ -43,8 +41,15 @@ namespace {
         }
 
         const DWORD protection = info.Protect & 0xFF;
-        return protection == PAGE_EXECUTE || protection == PAGE_EXECUTE_READ ||
-               protection == PAGE_EXECUTE_READWRITE || protection == PAGE_EXECUTE_WRITECOPY;
+        switch (protection) {
+        case PAGE_EXECUTE:
+        case PAGE_EXECUTE_READ:
+        case PAGE_EXECUTE_READWRITE:
+        case PAGE_EXECUTE_WRITECOPY:
+            return true;
+        default:
+            return false;
+        }
     }
 
     std::shared_ptr<Hook> SetTitlePacketRead;
@@ -278,8 +283,8 @@ bool PacketHooks::initPacketSender(SDK::PacketSender* sender) {
     std::lock_guard lock(PacketSenderHooksMutex);
     if (PacketSenderHooks.find(sender) != PacketSenderHooks.end()) return true;
 
-    auto hook =
-        addTableSwapHook(reinterpret_cast<uintptr_t>(vtable + 2), PacketSender_sendToServer, "PacketSender::sendToServer");
+    auto hook = addTableSwapHook(reinterpret_cast<uintptr_t>(vtable + 2), PacketSender_sendToServer,
+                                 "PacketSender::sendToServer");
     if (!hook || !hook->oFunc<decltype(&PacketSender_sendToServer)>()) return false;
 
     PacketSenderHooks.emplace(sender, hook);
