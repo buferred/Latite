@@ -37,7 +37,6 @@ namespace {
         BOOL isFullscreen = FALSE;
         return SUCCEEDED(chain->GetFullscreenState(&isFullscreen, nullptr)) && !isFullscreen;
     }
-}
 
     HRESULT SwapChainPresentImpl(IDXGISwapChain* chain, UINT syncInterval, UINT flags) {
         auto& renderer = Latite::getRenderer();
@@ -95,6 +94,7 @@ namespace {
         auto* call = static_cast<SwapChainPresentContext*>(rawContext);
         return static_cast<std::uint32_t>(SwapChainPresentImpl(call->chain, call->syncInterval, call->flags));
     }
+}
 
 void DXHooks::CheckForceDisableVSync() {
     isForceDisableVSync = Latite::get().shouldForceDisableVSync();
