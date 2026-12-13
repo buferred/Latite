@@ -445,7 +445,7 @@ void GenericHooks::hkAppPlatformGDK_releaseMouse(void* _this) {
     Eventing::get().dispatch(ev);
 }
 
-void GenericHooks::hkForwardSoundSubtitle(void* screenModel, std::string const& subtitle, unsigned int direction,
+void GenericHooks::hkForwardSoundSubtitle(void* screenModel, unsigned int subtitle, unsigned int direction,
                                           unsigned int isOwnSound) {
     if (util::IsPlayingLatiteSound()) return;
 

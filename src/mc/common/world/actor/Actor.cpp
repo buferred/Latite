@@ -143,7 +143,7 @@ void const* SDK::Actor::getActorRendererIdOverride() {
 
 void SDK::Actor::swing() {
     // @dump-wbds vtable Actor, swing
-    return memory::callVirtual<void>(this, 0x6E);
+    return memory::callVirtual<void>(this, 0x6D);
 }
 
 bool SDK::Actor::isPlayer() {

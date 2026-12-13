@@ -23,11 +23,11 @@ SDK::ClientInstance* SDK::ClientInstance::get() {
 }
 
 SDK::BlockSource* SDK::ClientInstance::getRegion() {
-    return memory::callVirtual<BlockSource*>(this, 0x1D);
+    return memory::callVirtual<BlockSource*>(this, 0x0C);
 }
 
 SDK::LocalPlayer* SDK::ClientInstance::getLocalPlayer() {
-    return memory::callVirtual<LocalPlayer*>(this, 0x1E);
+    return memory::callVirtual<LocalPlayer*>(this, 0x0D);
 }
 
 SDK::GuiData* SDK::ClientInstance::getGuiData() {
@@ -39,10 +39,9 @@ SDK::Options* SDK::ClientInstance::getOptions() {
 }
 
 SDK::NonOwnerPointer<SDK::SoundPlayerInterface> SDK::ClientInstance::getSoundEngine() {
-    NonOwnerPointer<SoundPlayerInterface> soundEngine;
-
-    memory::callVirtual<void, NonOwnerPointer<SoundPlayerInterface>&>(this, 0x13A, soundEngine);
-    return soundEngine;
+    // 1.26.70: vfunc 0x13A is now the GuiData getter, and the new slot of the sound engine getter has not been
+    // verified yet. Return an empty pointer instead of calling the wrong virtual.
+    return {};
 }
 
 SDK::ResourcePackManager& SDK::ClientInstance::getResourcePackManager() {

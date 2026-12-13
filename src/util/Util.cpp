@@ -743,6 +743,17 @@ std::string util::GetProcessorInfo() {
     return model;
 }
 
+// Kept free of C++ objects with destructors so that it may use SEH. The resource pack manager virtual index has not
+// been re-verified for 1.26.70, so a bad call must fail soft instead of taking the game down.
+static bool SafeLoadPackResource(SDK::ClientInstance* clientInstance, SDK::ResourceLocation& location,
+                                 std::string& buffer) {
+    __try {
+        return clientInstance->getResourcePackManager().load(location, buffer);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
 bool util::TryGetGameTextureBuffer(std::string const& texturePath, std::string& buffer) {
     buffer.clear();
 
@@ -756,7 +767,7 @@ bool util::TryGetGameTextureBuffer(std::string const& texturePath, std::string& 
         location.mPath->value = texturePath;
         buffer.clear();
 
-        if (clientInstance->getResourcePackManager().load(location, buffer)) {
+        if (SafeLoadPackResource(clientInstance, location, buffer)) {
             return true;
         }
     }

@@ -24,9 +24,9 @@ public:
                                                   "4C 89 3D ? ? ? ? 4D 85 FF"_sig, "Platform_GameCore" };
 
         inline static SigImpl mouseDevice { [](memory::signature_store& store, uintptr_t) {
-                                               return store.deref(2);
+                                               return store.deref(20) - 0x18;
                                            },
-                                            "89 15 ? ? ? ? C7 47"_sig, "MouseDevice::_instance" };
+                                            "C7 05 ? ? ? ? FF FF FF FF 48 8B 0D ? ? ? ? 48 8B 05 ? ? ? ? 48 29 C1 48 C1 E9 02 69 C9 CD CC CC CC 89 4C 24 3C"_sig, "MouseDevice::_instance" };
 
         inline static SigImpl thirdPersonNametag {
             [](memory::signature_store&, uintptr_t res) {
@@ -53,7 +53,7 @@ public:
     inline static SigImpl LevelRenderer_renderLevel { [](memory::signature_store& store, uintptr_t) {
                                                          return store.deref(1);
                                                      },
-                                                      "E8 ? ? ? ? 31 FF 48 8B 86 ? ? ? ? 48 85 C0"_sig,
+                                                      "E8 ? ? ? ? 31 FF 48 8B 86 ? ? ? ? 48 85 C0 75"_sig,
                                                       "LevelRenderer::renderLevel" };
 
     inline static SigImpl MainWindow__windowProcCallback {
@@ -137,14 +137,14 @@ public:
         [](memory::signature_store&, uintptr_t res) {
             return res;
         },
-        "41 57 41 56 41 55 41 54 56 57 55 53 48 83 EC ? 44 0F 29 44 24 ? 0F 29 7C 24 ? 0F 29 74 24 ? 49 89 CE C7 05 ? ? ? ? FF FF FF FF 48 8B 0D ? ? ? ? 48 8B 05 ? ? ? ? 48 29 C1 48 C1 E9 02 69 C9 CD CC CC CC 89 4C 24 ? 85 C9"_sig,
+        "41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC ? ? ? ? 44 0F 29 44 24 70 0F 29 7C 24 60 0F 29 74 24 50 48 89 4C 24 40"_sig,
         "Mouse::processInputQueue"
     };
 
     inline static SigImpl RenderController_getOverlayColor { [](memory::signature_store& store, uintptr_t) {
                                                                 return store.deref(1);
                                                             },
-                                                             "E8 ? ? ? ? 90 0F 29 7D ? 4C 89 F9"_sig,
+                                                             "E8 ? ? ? ? 90 0F 29 7D 40"_sig,
                                                              "RenderController::getOverlayColor" };
 
     inline static SigImpl ScreenView_setupAndRender {
@@ -190,7 +190,7 @@ public:
         [](memory::signature_store&, uintptr_t res) {
             return res;
         },
-        "55 41 57 41 56 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 44 0F 29 55 ? 44 0F 29 4D ? 44 0F 29 45 ? 0F 29 7D ? 0F 29 75 ? 48 C7 45 ? ? ? ? ? 49 89 D4"_sig,
+        "55 41 57 41 56 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 44 0F 29 55 50"_sig,
         "LocalPlayer::applyTurnDelta"
     };
 
@@ -280,7 +280,7 @@ public:
         [](memory::signature_store&, uintptr_t res) {
             return res;
         },
-        "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 48 C7 45 ? ? ? ? ? 48 85 D2 0F 84 ? ? ? ? 44 88 45"_sig,
+        "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 48 C7 45 40 FE FF FF FF 48 85 D2 0F 84 ? ? ? ? 44 89 CF"_sig,
         "MolangVariable::_findOrAddVariableIndex"
     };
 
@@ -303,14 +303,14 @@ public:
     inline static SigImpl Dimension_getTimeOfDay { [](memory::signature_store&, uintptr_t res) {
                                                       return res;
                                                   },
-                                                   "48 63 C2 48 69 C8 ? ? ? ? 48 89 CA 48 C1 EA ? 48 C1 F9"_sig,
+                                                   "48 63 C2 48 69 C8 F1 19 76 05 48 89 CA 48 C1 EA 3F 48 C1 F9 29 01 D1 69 C9 C0 5D 00 00 29 C8 F3 0F 2A C0 F3 0F 58 C2"_sig,
                                                    "Dimension::getTimeOfDay" };
 
     inline static SigImpl Dimension_tick {
         [](memory::signature_store&, uintptr_t res) {
             return res;
         },
-        "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 0F 29 BD ? ? ? ? 0F 29 B5 ? ? ? ? 48 C7 85 ? ? ? ? ? ? ? ? 48 89 CE 48 8B 81 ? ? ? ? 48 3B 81"_sig,
+        "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 0F 29 BD ? ? ? ? 0F 29 B5 ? ? ? ? 48 C7 85 ? ? ? ? FE FF FF FF 48 89 CE 48 8B 81 ? ? ? ? 48 3B 81 ? ? ? ? 74"_sig,
         "Dimension::tick"
     };
 
@@ -338,7 +338,7 @@ public:
         [](memory::signature_store&, uintptr_t res) {
             return res;
         },
-        "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 0F 29 B5 ? ? ? ? 48 C7 85 ? ? ? ? ? ? ? ? 4D 89 CD 4D 89 C6 48 89 D6 48 89 CF"_sig,
+        "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 0F 29 B5 ? ? ? ? 48 C7 85 ? ? ? ? FE FF FF FF 4D 89 CD 4D 89 C6"_sig,
         "Actor::attack"
     };
 
@@ -354,7 +354,7 @@ public:
         [](memory::signature_store&, uintptr_t res) {
             return res;
         },
-        "56 57 48 83 EC ? 48 89 CE 48 8B 89 ? ? ? ? 48 85 C9 0F 84 ? ? ? ? 48 89 D7"_sig, "Actor::setNameTag"
+        "56 57 48 83 EC ? 48 89 CE 48 8B 89 ? ? ? ? 48 85 C9 0F 84 ? ? ? ? 48 8B 01"_sig, "Actor::setNameTag"
     };
 
     inline static SigImpl GuiMessageVector_emplaceBack { [](memory::signature_store& store, uintptr_t) {
@@ -392,7 +392,7 @@ public:
         [](memory::signature_store&, uintptr_t res) {
             return res;
         },
-        "55 56 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 48 C7 85 ? ? ? ? ? ? ? ? 44 88 CB"_sig,
+        "55 56 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 48 C7 85 ? ? ? ? FE FF FF FF 44 88 C3"_sig,
         "GuiData::displayClientMessage"
     };
 
@@ -400,7 +400,7 @@ public:
         [](memory::signature_store&, uintptr_t res) {
             return res;
         },
-        "55 56 57 53 48 83 EC ? 48 8D 6C 24 ? 48 C7 45 ? ? ? ? ? 44 89 CB 44 89 C6 48 89 D7"_sig,
+        "55 56 57 53 48 83 EC ? 48 8D 6C 24 50 48 C7 45 00 FE FF FF FF 44 89 CB 44 89 C6"_sig,
         "ClientInstanceScreenModel::forwardSoundSubtitle"
     };
 

@@ -20,9 +20,11 @@ namespace SDK {
 
         void displayClientMessage(const std::string& message) {
             static auto sig = Signatures::GuiData_displayClientMessage.result;
-            using func_t = void (*)(GuiData*, const std::string&, std::optional<std::string>, bool);
+            // 1.26.70: the std::optional<std::string> parameter was removed; the bool now sits in r8b.
+            using func_t = void (*)(GuiData*, const std::string&, bool);
             static auto func = reinterpret_cast<func_t>(sig);
-            func(this, message, {}, false);
+            if (!func) return;
+            func(this, message, false);
         }
     };
 }
