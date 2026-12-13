@@ -584,7 +584,7 @@ void ClickGUI::onRender(Event&) {
     // Panels
     if (this->tab == MODULES) {
         auto modulePad = guiWidth * 0.0317f;
-        int numMods = 3;
+        int numMods = 2;
         float modBetwPad = modulePad / 2.f;
         float totalPad = (modBetwPad * 2.f) + modulePad * 2.f;
         float modWidth = (guiWidth - totalPad) / numMods;
