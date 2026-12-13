@@ -151,6 +151,8 @@ ModuleManager::ModuleManager() {
         blockUnsupportedModule("AutoGG");
         blockUnsupportedModule("Nickname");
         blockUnsupportedModule("DiscordPresence");
+        blockUnsupportedModule("BowIndicator");
+        blockUnsupportedModule("HurtColor");
     }
 
     for (auto& mod : items) {
