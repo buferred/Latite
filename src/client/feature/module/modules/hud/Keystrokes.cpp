@@ -112,18 +112,12 @@ void Keystrokes::render(DrawUtil& dc, bool, bool inEditor) {
                                            Stroke(std::bind_front(&Keystrokes::secondaryClickPressed, this)) };
 
     static std::array<Keystroke, 6> keystrokes = {
-        Keystroke("forward",
-                  isForwardPressed),
-        Keystroke("left",
-                  isLeftPressed),
-        Keystroke("back",
-                  isBackPressed),
-        Keystroke("right",
-                  isRightPressed),
-        Keystroke("sneak",
-                  isSneakPressed),
-        Keystroke("jump",
-                  isJumpPressed)
+        Keystroke("forward", isForwardPressed),
+        Keystroke("left", isLeftPressed),
+        Keystroke("back", isBackPressed),
+        Keystroke("right", isRightPressed),
+        Keystroke("sneak", isSneakPressed),
+        Keystroke("jump", isJumpPressed)
     };
 
     const float ls = std::get<FloatValue>(lerpSpeed);
