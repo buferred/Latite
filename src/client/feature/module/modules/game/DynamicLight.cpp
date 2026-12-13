@@ -12,6 +12,7 @@ DynamicLight::~DynamicLight() {
 }
 
 void DynamicLight::onTick(Event&) {
-    auto plr = SDK::ClientInstance::get()->getLocalPlayer();
-    if (!plr) return;
+    auto* client = SDK::ClientInstance::get();
+    auto* player = client ? client->getLocalPlayer() : nullptr;
+    if (!player) return;
 }
