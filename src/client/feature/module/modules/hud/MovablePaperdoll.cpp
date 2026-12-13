@@ -58,7 +58,7 @@ void MovablePaperdoll::onRenderLayer(Event& evG) {
         hudPlayer->uiComponents.size() > 4) {
         auto* component = hudPlayer->uiComponents[4];
         if (component) {
-            auto* customRender = static_cast<SDK::CustomRenderComponent*>(component);
+            auto* customRender = reinterpret_cast<SDK::CustomRenderComponent*>(component);
             if (customRender->rend) customRender->rend->timeToClose = 1.f;
         }
     }
