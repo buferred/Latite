@@ -286,8 +286,10 @@ void BlockGame::onRenderOverlay(Event& evG) {
     RenderOverlayEvent& ev = reinterpret_cast<RenderOverlayEvent&>(evG);
 
     auto* client = SDK::ClientInstance::get();
-    const bool canUseGameInput = client && client->getLocalPlayer() && client->minecraftGame &&
-                                 client->minecraftGame->isCursorGrabbed();
+    bool canUseGameInput = false;
+    if (client && client->getLocalPlayer() && client->minecraftGame) {
+        canUseGameInput = client->minecraftGame->isCursorGrabbed();
+    }
     if (!canUseGameInput) {
         if (!gameOver && !paused) {
             paused = true;
