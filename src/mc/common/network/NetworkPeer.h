@@ -13,7 +13,7 @@ namespace SDK {
         int32_t maxBps {};
         float packetLoss {};
         float averagePacketLoss {};
-        char padding[0xDC]{};
+        char padding[0xDC] {};
     };
 
     static_assert(offsetof(NetworkStatus, currentPing) == 0x08);
