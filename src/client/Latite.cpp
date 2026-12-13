@@ -970,9 +970,11 @@ void Latite::onUpdate(Event& evGeneric) {
         lastDX11 = std::get<BoolValue>(useDX11);
     }
 
-    if (auto* ci = SDK::ClientInstance::get(); ci && ci->minecraft && ci->minecraft->timer) {
-        rgbHue += ci->minecraft->timer->alpha * 0.005f * std::get<FloatValue>(rgbSpeed);
-    }
+    // ClientInstance::minecraft (+0x1D0) and Minecraft::timer (+0xE8) are not verified
+    // for Bedrock 1.26.70.3. Do not follow that stale object chain from the per-frame update.
+    // Use Latite's renderer timing instead; it is owned by this DLL and does not read game offsets.
+    const float frameScale = std::clamp(Latite::getRenderer().getDeltaTime(), 0.02f, 1.0f);
+    rgbHue += frameScale * 0.005f * std::get<FloatValue>(rgbSpeed);
     if (rgbHue > 1.f) {
         rgbHue = 0.f;
     }
