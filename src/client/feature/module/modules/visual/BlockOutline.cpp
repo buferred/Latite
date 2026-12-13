@@ -3,6 +3,9 @@
 #include <util/DrawUtil3D.h>
 #include <mc/common/client/renderer/MaterialPtr.h>
 #include <mc/common/world/level/HitResult.h>
+#include <mc/common/world/level/Level.h>
+#include "client/event/events/RenderLevelEvent.h"
+#include "client/event/events/TickEvent.h"
 
 BlockOutline::BlockOutline()
     : Module("BlockOutline", LocalizeString::get("client.module.blockOutline.name"),
@@ -28,96 +31,87 @@ BlockOutline::BlockOutline()
                LocalizeString::get("client.module.blockOutline.overlayColor.desc"), this->overlayColor, "overlay");
 
     listen<OutlineSelectionEvent>((EventListenerFunc)&BlockOutline::onOutlineSelection, false, 1);
+    Eventing::get().listen<TickEvent, &BlockOutline::onTick>(this);
+    Eventing::get().listen<RenderLevelEvent, &BlockOutline::onRenderLevel>(this);
+}
+
+void BlockOutline::onTick(TickEvent& event) {
+    currentLevel = event.getLevel();
 }
 
 void BlockOutline::onOutlineSelection(Event& evG) {
     auto& ev = reinterpret_cast<OutlineSelectionEvent&>(evG);
     if (!std::get<BoolValue>(outlineVanilla)) ev.setCancelled();
 
-    auto hitResult = SDK::ClientInstance::get()->minecraft->getLevel()->getHitResult();
+    // Capture the selection during the block-outline hook. Drawing is deferred until the
+    // level-render event, which supplies the renderer and screen context for this frame.
+    pendingBlockBox = ev.getBoundingBox();
+    pendingFace = -1;
 
-    if (hitResult->hitType != SDK::HitType::BLOCK) return;
-
-    auto lrp = SDK::ClientInstance::get()->levelRenderer->getLevelRendererPlayer();
-    MCDrawUtil3D dc { SDK::ClientInstance::get()->levelRenderer, SDK::ScreenContext::instance3d,
-                      std::get<BoolValue>(renderThrough)
-                          ? SDK::MaterialPtr::getUIColor()
-                          : (std::get<BoolValue>(transparent) ? SDK::MaterialPtr::getSelectionOverlayMaterial()
-                                                              : SDK::MaterialPtr::getSelectionBoxMaterial()) };
-
-    if (std::get<BoolValue>(outline)) {
-        dc.drawBox(ev.getBoundingBox(), std::get<ColorValue>(outlineColor).getMainColor());
+    if (currentLevel) {
+        if (auto* hitResult = currentLevel->getHitResult();
+            hitResult && hitResult->hitType == SDK::HitType::BLOCK) {
+            pendingFace = hitResult->face;
+        }
     }
+}
 
-    auto outlineCol = std::get<ColorValue>(outlineColor).getMainColor();
-    auto overlayCol = std::get<ColorValue>(overlayColor).getMainColor();
+void BlockOutline::onRenderLevel(RenderLevelEvent& event) {
+    if (!pendingBlockBox) return;
+
+    const AABB blockBox = *pendingBlockBox;
+    pendingBlockBox.reset();
+
+    auto* levelRenderer = event.getLevelRenderer();
+    auto* screenContext = event.getScreenContext();
+    if (!levelRenderer || !screenContext) return;
+
+    auto* material =
+        std::get<BoolValue>(renderThrough)
+            ? SDK::MaterialPtr::getUIColor()
+            : (std::get<BoolValue>(transparent) ? SDK::MaterialPtr::getSelectionOverlayMaterial()
+                                                : SDK::MaterialPtr::getSelectionBoxMaterial());
+    MCDrawUtil3D dc { levelRenderer, screenContext, material };
 
     if (std::get<BoolValue>(outline)) {
-        dc.drawBox(ev.getBoundingBox(), outlineCol);
-        dc.flush();
+        dc.drawBox(blockBox, std::get<ColorValue>(outlineColor).getMainColor());
     }
 
     if (std::get<BoolValue>(overlay)) {
-        auto bp = Vec3 { (float)ev.getBlockPos().x, (float)ev.getBlockPos().y, (float)ev.getBlockPos().z };
-        auto blockFace = hitResult->face;
+        const Vec3 lo = blockBox.lower;
+        const Vec3 hi = blockBox.higher;
+        const auto color = std::get<ColorValue>(overlayColor).getMainColor();
 
         auto drawUp = [&]() {
-            dc.fillQuad({ bp.x, bp.y + 1.f, bp.z }, { bp.x + 1.f, bp.y + 1.f, bp.z },
-                        { bp.x + 1.f, bp.y + 1.f, bp.z + 1.f }, { bp.x, bp.y + 1.f, bp.z + 1.f }, overlayCol);
+            dc.fillQuad({ lo.x, hi.y, lo.z }, { hi.x, hi.y, lo.z }, { hi.x, hi.y, hi.z }, { lo.x, hi.y, hi.z }, color);
         };
-
         auto drawDown = [&]() {
-            dc.fillQuad(bp, { bp.x + 1.f, bp.y, bp.z }, { bp.x + 1.f, bp.y, bp.z + 1.f }, { bp.x, bp.y, bp.z + 1.f },
-                        overlayCol);
+            dc.fillQuad({ lo.x, lo.y, lo.z }, { hi.x, lo.y, lo.z }, { hi.x, lo.y, hi.z }, { lo.x, lo.y, hi.z }, color);
         };
-
         auto drawEast = [&]() {
-            dc.fillQuad({ bp.x + 1.f, bp.y, bp.z }, { bp.x + 1.f, bp.y + 1.f, bp.z },
-                        { bp.x + 1.f, bp.y + 1.f, bp.z + 1.f }, { bp.x + 1.f, bp.y, bp.z + 1.f }, overlayCol);
+            dc.fillQuad({ hi.x, lo.y, lo.z }, { hi.x, hi.y, lo.z }, { hi.x, hi.y, hi.z }, { hi.x, lo.y, hi.z }, color);
         };
-
         auto drawWest = [&]() {
-            dc.fillQuad({ bp.x, bp.y, bp.z }, { bp.x, bp.y + 1.f, bp.z }, { bp.x, bp.y + 1.f, bp.z + 1.f },
-                        { bp.x, bp.y, bp.z + 1.f }, overlayCol);
+            dc.fillQuad({ lo.x, lo.y, lo.z }, { lo.x, hi.y, lo.z }, { lo.x, hi.y, hi.z }, { lo.x, lo.y, hi.z }, color);
         };
-
         auto drawSouth = [&]() {
-            dc.fillQuad({ bp.x, bp.y, bp.z + 1.f }, { bp.x, bp.y + 1.f, bp.z + 1.f },
-                        { bp.x + 1.f, bp.y + 1.f, bp.z + 1.f }, { bp.x + 1.f, bp.y, bp.z + 1.f }, overlayCol);
+            dc.fillQuad({ lo.x, lo.y, hi.z }, { lo.x, hi.y, hi.z }, { hi.x, hi.y, hi.z }, { hi.x, lo.y, hi.z }, color);
         };
-
         auto drawNorth = [&]() {
-            dc.fillQuad({ bp.x, bp.y, bp.z }, { bp.x, bp.y + 1.f, bp.z }, { bp.x + 1.f, bp.y + 1.f, bp.z },
-                        { bp.x + 1.f, bp.y, bp.z }, overlayCol);
+            dc.fillQuad({ lo.x, lo.y, lo.z }, { lo.x, hi.y, lo.z }, { hi.x, hi.y, lo.z }, { hi.x, lo.y, lo.z }, color);
         };
 
-        /*
-        DOWN = 0,
-    UP = 1,
-    NORTH = 2,
-    SOUTH = 3,
-    WEST = 4,
-    EAST = 5*/
-
-        if (std::get<BoolValue>(faceOverlay)) {
-            switch (blockFace) {
-            case 0:
-                drawDown();
-                break;
-            case 1: // up
-                drawUp();
-                break;
-            case 2: // north
-                drawNorth();
-                break;
-            case 3:
-                drawSouth();
-                break;
-            case 4:
-                drawWest();
-                break;
-            case 5:
-                drawEast();
+        // HitResult face values match Bedrock's DOWN/UP/NORTH/SOUTH/WEST/EAST ordering.
+        if (std::get<BoolValue>(faceOverlay) && pendingFace >= 0) {
+            switch (pendingFace) {
+            case 0: drawDown(); break;
+            case 1: drawUp(); break;
+            case 2: drawNorth(); break;
+            case 3: drawSouth(); break;
+            case 4: drawWest(); break;
+            case 5: drawEast(); break;
+            default:
+                drawNorth(); drawEast(); drawSouth(); drawWest(); drawUp(); drawDown();
                 break;
             }
         } else {
@@ -128,7 +122,7 @@ void BlockOutline::onOutlineSelection(Event& evG) {
             drawUp();
             drawDown();
         }
-
-        dc.flush();
     }
+
+    dc.flush();
 }
