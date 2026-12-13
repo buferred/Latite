@@ -800,29 +800,28 @@ void ClickGUI::onRender(Event&) {
 
                 const bool cardEnabled = mod.mod && mod.mod->isEnabled();
                 const float cardHover = std::clamp(mod.lerpHover, 0.f, 1.f);
-                const d2d::Color cardFill =
-                    cardEnabled ? accentColor.asAlpha(0.15f + 0.05f * cardHover)
-                                : d2d::Color::RGB(0x18, 0x20, 0x31).asAlpha(0.96f);
-                const d2d::Color cardBorder =
-                    cardEnabled ? accentColor.asAlpha(0.92f)
-                                : d2d::Color::RGB(0x63, 0x75, 0x9E).asAlpha(0.22f + 0.28f * cardHover);
+                d2d::Color cardFill = d2d::Color::RGB(0x18, 0x20, 0x31).asAlpha(0.96f);
+                d2d::Color cardBorder = d2d::Color::RGB(0x63, 0x75, 0x9E).asAlpha(0.22f + 0.28f * cardHover);
+                if (cardEnabled) {
+                    cardFill = accentColor.asAlpha(0.15f + 0.05f * cardHover);
+                    cardBorder = accentColor.asAlpha(0.92f);
+                }
                 dc.fillRoundedRectangle(modRectActual, cardFill, .22f * modHeight);
                 dc.drawRoundedRectangle(modRectActual, cardBorder, .22f * modHeight, 1.f,
                                         DrawUtil::OutlinePosition::Inside);
 
                 if (cardEnabled) {
                     const float railWidth = std::max(2.f, 2.5f * adaptedScale);
-                    RectF activeRail = rtl
-                                           ? RectF { modRectActual.right - railWidth, modRectActual.top + 5.f * adaptedScale,
-                                                     modRectActual.right - 0.5f * adaptedScale,
-                                                     modRectActual.bottom - 5.f * adaptedScale }
-                                           : RectF { modRectActual.left + 0.5f * adaptedScale,
-                                                     modRectActual.top + 5.f * adaptedScale,
-                                                     modRectActual.left + railWidth,
-                                                     modRectActual.bottom - 5.f * adaptedScale };
+                    RectF activeRail;
+                    if (rtl) {
+                        activeRail = { modRectActual.right - railWidth, modRectActual.top + 5.f * adaptedScale,
+                                       modRectActual.right - 0.5f * adaptedScale, modRectActual.bottom - 5.f * adaptedScale };
+                    } else {
+                        activeRail = { modRectActual.left + 0.5f * adaptedScale, modRectActual.top + 5.f * adaptedScale,
+                                       modRectActual.left + railWidth, modRectActual.bottom - 5.f * adaptedScale };
+                    }
                     dc.fillRoundedRectangle(activeRail, accentColor.asAlpha(0.9f), railWidth * 0.5f);
                 }
-                ;
                 if (renderExtended) {
                     dc.ctx->DrawBitmap(auxiliaryBitmap.Get());
                     dc.ctx->PopAxisAlignedClip();
