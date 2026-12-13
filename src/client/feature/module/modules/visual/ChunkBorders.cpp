@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ChunkBorders.h"
 #include <util/DrawUtil3D.h>
+#include <mc/common/client/renderer/MaterialPtr.h>
 
 static constexpr float maxY = 320.f;
 static constexpr float minY = -64.f;
