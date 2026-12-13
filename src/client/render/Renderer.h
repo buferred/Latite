@@ -47,7 +47,6 @@ private:
     std::atomic_bool shouldInit = false;
     std::atomic<std::uint32_t> activeResizes = 0;
     bool reqCommandQueue = false;
-    bool dx12Removed = false;
     bool hasCopiedBitmap = false;
 
     IDXGISwapChain* gameSwapChain = nullptr;
