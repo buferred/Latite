@@ -30,6 +30,12 @@ SkinStealerScreen::SkinStealerScreen() {
 namespace {
     constexpr float playerHeadTextureSize = 64.f;
     constexpr std::chrono::milliseconds feedbackDuration = std::chrono::milliseconds(1400);
+
+    SDK::Level* getCurrentLevel() {
+        SDK::ClientInstance* client = SDK::ClientInstance::get();
+        SDK::Minecraft* minecraft = client ? client->minecraft : nullptr;
+        return minecraft ? minecraft->getLevel() : nullptr;
+    }
 }
 
 void SkinStealerScreen::onEnable(bool) {
@@ -53,8 +59,7 @@ void SkinStealerScreen::onCleanup(Event&) {
 void SkinStealerScreen::rebuildRows() {
     rows.clear();
 
-    SDK::ClientInstance* client = SDK::ClientInstance::get();
-    SDK::Level* level = client && client->minecraft ? client->minecraft->getLevel() : nullptr;
+    SDK::Level* level = getCurrentLevel();
     auto playerList = level ? level->getPlayerList() : nullptr;
     if (!playerList) {
         playerListSignature = 0;
@@ -82,7 +87,7 @@ void SkinStealerScreen::rebuildRows() {
 }
 
 uint64_t SkinStealerScreen::getPlayerListSignature() const {
-    SDK::Level* level = SDK::ClientInstance::get()->minecraft->getLevel();
+    SDK::Level* level = getCurrentLevel();
     auto* playerList = level ? level->getPlayerList() : nullptr;
     if (!playerList) return 0;
 
@@ -391,9 +396,12 @@ void SkinStealerScreen::onRender(Event&) {
 
     if (rowsDirty || getPlayerListSignature() != playerListSignature) rebuildRows();
 
+    SDK::ClientInstance* client = SDK::ClientInstance::get();
+    if (!client) return;
+
     D2DUtil dc;
     D2D1_SIZE_F screenSize = Latite::getRenderer().getScreenSize();
-    Vec2 cursorPos = SDK::ClientInstance::get()->cursorPos;
+    Vec2 cursorPos = client->cursorPos;
     d2d::Color accent = d2d::Color(Latite::get().getAccentColor().getMainColor());
 
     updateScrollbarDrag(cursorPos);
@@ -472,7 +480,7 @@ void SkinStealerScreen::onRender(Event&) {
 
     dc.ctx->PushAxisAlignedClip(dc.getRect(listRect), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
 
-    SDK::Level* level = SDK::ClientInstance::get()->minecraft->getLevel();
+    SDK::Level* level = getCurrentLevel();
     auto* playerList = level ? level->getPlayerList() : nullptr;
 
     for (size_t i = 0; i < rows.size(); i++) {
@@ -581,7 +589,10 @@ void SkinStealerScreen::onClick(Event& evGeneric) {
 
     if (clickType != ClickEvent::ClickType::Left) return;
 
-    Vec2 cursorPos = SDK::ClientInstance::get()->cursorPos;
+    SDK::ClientInstance* client = SDK::ClientInstance::get();
+    if (!client) return;
+
+    Vec2 cursorPos = client->cursorPos;
     mouseButtons[0] = ev.isDown();
     if (!ev.isDown()) {
         draggingScrollbar = false;
@@ -618,7 +629,7 @@ void SkinStealerScreen::onClick(Event& evGeneric) {
 
     if (!listRect.contains(cursorPos)) return;
 
-    SDK::Level* level = SDK::ClientInstance::get()->minecraft->getLevel();
+    SDK::Level* level = getCurrentLevel();
     auto playerList = level ? level->getPlayerList() : nullptr;
     if (!playerList) return;
 
