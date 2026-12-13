@@ -1,4 +1,8 @@
 #pragma once
+
+class TickEvent;
+class RenderLevelEvent;
+
 #include "../../Module.h"
 #include "util/LMath.h"
 
