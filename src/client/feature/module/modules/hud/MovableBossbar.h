@@ -14,7 +14,7 @@ public:
     void updatePos();
 
 private:
-    SDK::UIControl* bossHealthGrid;
+    SDK::UIControl* bossHealthGrid = nullptr;
     ValueType hideBossbar = BoolValue(false);
 
     Vec2 newPos = {};
