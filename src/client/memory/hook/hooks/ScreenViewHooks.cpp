@@ -13,27 +13,52 @@ namespace {
     std::shared_ptr<Hook> setupAndRenderHook;
 }
 
-void __fastcall ScreenViewHooks::setupAndRender(SDK::ScreenView* view, void* ctx) {
-    setupAndRenderHook->oFunc<decltype(&setupAndRender)>()(view, ctx);
-    RenderLayerEvent ev { view, reinterpret_cast<SDK::MinecraftUIRenderContext*>(ctx) };
-    Eventing::get().dispatch(ev);
+namespace {
+    struct ScreenViewSetupAndRenderContext {
+        SDK::ScreenView* view;
+        void* context;
+    };
 
-    if (view && view->visualTree && view->visualTree->rootControl &&
-        view->visualTree->rootControl->name == "debug_screen") {
-        PluginManager::Event ev { L"render2d", {}, false };
-        Latite::getPluginManager().dispatchEvent(ev);
-    }
+    void __cdecl setupAndRenderImpl(void* rawContext) {
+        auto* call = static_cast<ScreenViewSetupAndRenderContext*>(rawContext);
+        auto* view = call->view;
+        void* ctx = call->context;
 
-    static bool hasInitPacketSender = false;
-    if (!hasInitPacketSender) {
-        if (auto* clientInstance = SDK::ClientInstance::get()) {
-            hasInitPacketSender =
-                Latite::getHooks().get<PacketHooks>().initPacketSender(clientInstance->packetSender);
+        using SetupAndRenderFunc = void(__fastcall*)(SDK::ScreenView*, void*);
+        setupAndRenderHook->oFunc<SetupAndRenderFunc>()(view, ctx);
+
+        if (view && ctx) {
+            RenderLayerEvent ev { view, reinterpret_cast<SDK::MinecraftUIRenderContext*>(ctx) };
+            Eventing::get().dispatch(ev);
         }
-    }
 
-    RenderGameEvent evt {};
-    Eventing::get().dispatch(evt);
+        if (view && view->visualTree && view->visualTree->rootControl &&
+            view->visualTree->rootControl->name == "debug_screen") {
+            PluginManager::Event ev { L"render2d", {}, false };
+            Latite::getPluginManager().dispatchEvent(ev);
+        }
+
+        static bool hasInitPacketSender = false;
+        if (!hasInitPacketSender) {
+            if (auto* clientInstance = SDK::ClientInstance::get()) {
+                hasInitPacketSender =
+                    Latite::getHooks().get<PacketHooks>().initPacketSender(clientInstance->packetSender);
+            }
+        }
+
+        RenderGameEvent evt {};
+        Eventing::get().dispatch(evt);
+    }
+}
+
+void __fastcall ScreenViewHooks::setupAndRender(SDK::ScreenView* view, void* ctx) {
+    ScreenViewSetupAndRenderContext call { view, ctx };
+#ifdef LATITE_CRASH_REPORTING
+    DebugExceptionHandler::RunVoidWithSehGuard(setupAndRenderImpl, &call,
+                                               "Caught SEH exception in ScreenView::setupAndRender hook");
+#else
+    setupAndRenderImpl(&call);
+#endif
 }
 
 ScreenViewHooks::ScreenViewHooks()
