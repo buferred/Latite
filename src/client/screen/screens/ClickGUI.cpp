@@ -814,13 +814,15 @@ void ClickGUI::onRender(Event&) {
                     const float railWidth = std::max(2.f, 2.5f * adaptedScale);
                     RectF activeRail;
                     if (rtl) {
-                        activeRail = { modRectActual.right - railWidth, modRectActual.top + 5.f * adaptedScale,
-                                       modRectActual.right - 0.5f * adaptedScale,
-                                       modRectActual.bottom - 5.f * adaptedScale };
+                        activeRail.left = modRectActual.right - railWidth;
+                        activeRail.top = modRectActual.top + 5.f * adaptedScale;
+                        activeRail.right = modRectActual.right - 0.5f * adaptedScale;
+                        activeRail.bottom = modRectActual.bottom - 5.f * adaptedScale;
                     } else {
-                        activeRail = { modRectActual.left + 0.5f * adaptedScale, modRectActual.top + 5.f * adaptedScale,
-                                       modRectActual.left + railWidth,
-                                       modRectActual.bottom - 5.f * adaptedScale };
+                        activeRail.left = modRectActual.left + 0.5f * adaptedScale;
+                        activeRail.top = modRectActual.top + 5.f * adaptedScale;
+                        activeRail.right = modRectActual.left + railWidth;
+                        activeRail.bottom = modRectActual.bottom - 5.f * adaptedScale;
                     }
                     dc.fillRoundedRectangle(activeRail, accentColor.asAlpha(0.9f), railWidth * 0.5f);
                 }
