@@ -81,8 +81,10 @@ void ChunkBorders::onRender3d(Event& evG) {
     auto* screenContext = ev.getScreenContext();
     if (!localPlayer || !levelRenderer || !screenContext) return;
 
-    auto* material = std::get<BoolValue>(this->transparent) ? SDK::MaterialPtr::getSelectionOverlayMaterial()
-                                                             : SDK::MaterialPtr::getSelectionBoxMaterial();
+    auto* material = SDK::MaterialPtr::getSelectionOverlayMaterial();
+    if (!std::get<BoolValue>(this->transparent)) {
+        material = SDK::MaterialPtr::getSelectionBoxMaterial();
+    }
     MCDrawUtil3D dc { levelRenderer, screenContext, material };
 
     float alpha = 1.f;
