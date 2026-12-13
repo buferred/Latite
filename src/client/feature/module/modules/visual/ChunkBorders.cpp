@@ -17,8 +17,6 @@ namespace {
     void renderFace(MCDrawUtil3D& dc, float x1, float z1, float x2, float z2, float opacity) {
         dc.drawLine({ x1, minY, z1 }, { x1, maxY, z1 }, { 0.f, 0.f, 1.f, opacity });
 
-        float myY = SDK::ClientInstance::get()->getLocalPlayer()->getPos().y;
-
         float mMaxY = maxY;
         float mMinY = minY;
 
@@ -76,16 +74,19 @@ namespace {
 
 void ChunkBorders::onRender3d(Event& evG) {
     auto& ev = reinterpret_cast<RenderLevelEvent&>(evG);
-    MCDrawUtil3D dc { SDK::ClientInstance::get()->levelRenderer, ev.getScreenContext(),
-                      std::get<BoolValue>(this->transparent) ? SDK::MaterialPtr::getSelectionOverlayMaterial()
-                                                             : SDK::MaterialPtr::getSelectionBoxMaterial() };
+    auto* client = SDK::ClientInstance::get();
+    auto* localPlayer = client ? client->getLocalPlayer() : nullptr;
+    auto* levelRenderer = ev.getLevelRenderer();
+    auto* screenContext = ev.getScreenContext();
+    if (!localPlayer || !levelRenderer || !screenContext) return;
 
-    auto lp = SDK::ClientInstance::get()->getLocalPlayer();
-    if (!lp) return;
+    auto* material = std::get<BoolValue>(this->transparent) ? SDK::MaterialPtr::getSelectionOverlayMaterial()
+                                                             : SDK::MaterialPtr::getSelectionBoxMaterial();
+    MCDrawUtil3D dc { levelRenderer, screenContext, material };
 
     float alpha = 1.f;
 
-    Vec3 pos = lp->getPos();
+    Vec3 pos = localPlayer->getPos();
     int posX = (int)std::floor(pos.x);
     int posZ = (int)std::floor(pos.z);
     float minX = posX - static_cast<float>((posX & 15));
