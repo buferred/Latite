@@ -147,14 +147,19 @@ LRESULT GenericHooks::MainWindow__windowProcCallback(HWND hwnd, UINT msg, WPARAM
 bool GenericHooks::Mouse_processInputQueue(void* a1, void* a2, void* a3, int* outPointerId) {
     // The original consumes the queued inputs, so filter them before it runs
     const auto mouse = SDK::MouseDevice::get();
+    if (!mouse) {
+        return Mouse_processInputQueueHook->oFunc<decltype(&Mouse_processInputQueue)>()(a1, a2, a3, outPointerId);
+    }
 
     for (auto it = mouse->inputs.begin(); it != mouse->inputs.end();) {
+        // MouseAction x/y are part of the verified 0x14-byte input record. Keep a DLL-owned cursor
+        // position for Latite UI instead of reading ClientInstance::cursorPos at unverified +0x5A0.
+        SDK::MouseDevice::updateCursorPosition(static_cast<float>(it->x), static_cast<float>(it->y));
         const auto button = it->action;
         const auto state = it->data;
 
         if (button > 0) {
-            // Use the coordinates carried by this MouseAction. ClientInstance::cursorPos at +0x5A0
-            // has not been verified for Bedrock 1.26.70.3.
+            // The latest pointer coordinates were copied from this MouseAction above.
             std::vector<PluginManager::Event::Value> values;
 
             PluginManager::Event::Value val { L"mouseX" };
