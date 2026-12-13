@@ -19,44 +19,48 @@ void MovableBossbar::render(DrawUtil& ctx, bool isDefault, bool inEditor) {
 
 void MovableBossbar::onRenderLayer(Event& evG) {
     auto& ev = reinterpret_cast<RenderLayerEvent&>(evG);
-    auto lp = SDK::ClientInstance::get()->getLocalPlayer();
-
-    if (!lp) {
-        this->bossHealthGrid = nullptr;
+    auto* view = ev.getScreenView();
+    if (!view || !view->visualTree || !view->visualTree->rootControl) {
+        bossHealthGrid = nullptr;
         return;
     }
 
-    if (this->isActive() && this->isEnabled()) {
-        if (ev.getScreenView()->visualTree->rootControl->name == "hud_screen") {
-            this->bossHealthGrid =
-                ev.getScreenView()->visualTree->rootControl->findFirstDescendantWithName("boss_health_grid");
-
-            auto lp = SDK::ClientInstance::get()->getLocalPlayer();
-            if (!lp) return;
-
-            float guiScale = SDK::ClientInstance::get()->getGuiData()->guiScale;
-
-            if (bossHealthGrid) {
-                if (std::get<BoolValue>(this->hideBossbar)) {
-                    bossHealthGrid->position = { 9999.f, 9999.f }; // very scuffed
-                    updatePos();
-                } else {
-                    bossHealthGrid->position = { rect.left / guiScale, rect.top / guiScale };
-                    updatePos();
-
-                    this->rect.right = rect.left + bossHealthGrid->bounds.x * guiScale;
-                    this->rect.bottom = rect.top + bossHealthGrid->bounds.y * guiScale;
-                }
-            } else {
-                this->rect.right = rect.left + 100.f;
-                this->rect.bottom = rect.top + 100.f;
-            }
-        }
+    auto* root = view->visualTree->rootControl;
+    if (root->name != "hud_screen") {
+        bossHealthGrid = nullptr;
+        return;
     }
+
+    auto* client = SDK::ClientInstance::get();
+    auto* player = client ? client->getLocalPlayer() : nullptr;
+    auto* guiData = client ? client->getGuiData() : nullptr;
+    if (!player || !guiData || guiData->guiScale <= 0.f) {
+        bossHealthGrid = nullptr;
+        return;
+    }
+
+    if (!isActive() || !isEnabled()) return;
+
+    bossHealthGrid = root->findFirstDescendantWithName("boss_health_grid");
+    if (!bossHealthGrid) {
+        rect.right = rect.left + 100.f;
+        rect.bottom = rect.top + 100.f;
+        return;
+    }
+
+    if (std::get<BoolValue>(hideBossbar)) {
+        bossHealthGrid->position = { 9999.f, 9999.f };
+    } else {
+        bossHealthGrid->position = { rect.left / guiData->guiScale, rect.top / guiData->guiScale };
+        rect.right = rect.left + bossHealthGrid->bounds.x * guiData->guiScale;
+        rect.bottom = rect.top + bossHealthGrid->bounds.y * guiData->guiScale;
+    }
+    updatePos();
 }
 
 void MovableBossbar::updatePos() {
+    if (!bossHealthGrid) return;
     bossHealthGrid->getDescendants([](std::shared_ptr<SDK::UIControl> control) {
-        control->updatePos();
+        if (control) control->updatePos();
     });
 }
