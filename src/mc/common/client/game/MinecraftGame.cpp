@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "MinecraftGame.h"
+#include "mc/common/utility/NonOwnerPointer.h"
 #include "mc/Addresses.h"
 
 namespace {
@@ -26,11 +27,15 @@ void SDK::MinecraftGame::capture(MinecraftGame* game) noexcept {
 }
 
 bool SDK::MinecraftGame::isCursorGrabbed() {
-    return hat::member_at<bool>(this, 0x1F8);
+    // IMinecraftGame::getMouseGrabbed(), Minecraft 1.26.70.3 primary vtable slot 0x63.
+    return memory::callVirtual<bool>(this, 0x63);
 }
 
 SDK::FontRepository* SDK::MinecraftGame::getFontRepository() {
-    return hat::member_at<FontRepository*>(this, 0x758);
+    // IMinecraftGame::getFontRepository(), Minecraft 1.26.70.3 primary vtable slot 0x3F.
+    // The engine returns a NotNullNonOwnerPtr<FontRepository const> value.
+    const auto repository = memory::callVirtual<NonOwnerPointer<FontRepository const>>(this, 0x3F);
+    return const_cast<FontRepository*>(repository.get());
 }
 
 SDK::ClientInstance* SDK::MinecraftGame::getPrimaryClientInstance() {
