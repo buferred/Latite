@@ -87,8 +87,8 @@ void Chat::render(DrawUtil& ctx, bool, bool inEditor) {
         float alpha = 1.f;
         if (fadeDuration.count() > 0) {
             if (age < fadeDuration) {
-                alpha = std::clamp(static_cast<float>(age.count()) /
-                                   static_cast<float>(fadeDuration.count()), 0.f, 1.f);
+                alpha = std::clamp(
+                    static_cast<float>(age.count()) / static_cast<float>(fadeDuration.count()), 0.f, 1.f);
             } else if (age > duration) {
                 const auto remaining = duration + fadeDuration - age;
                 alpha = std::clamp(static_cast<float>(remaining.count()) / static_cast<float>(fadeDuration.count()),
