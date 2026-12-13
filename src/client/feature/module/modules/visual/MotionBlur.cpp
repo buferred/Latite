@@ -64,6 +64,8 @@ void MotionBlur::onRenderOverlay(Event& genericEv) {
 
     ID2D1DeviceContext* ctx = ev.getDeviceContext();
     Renderer* renderer = &Latite::getRenderer();
+    if (!ctx || !renderer->hasInitialized() || !renderer->getDeviceContext()) return;
+
     D2D1_SIZE_F screenSize = renderer->getScreenSize();
     D2D1_RECT_F rc = D2D1::RectF(0.f, 0.f, screenSize.width, screenSize.height);
     float opacityValue = std::get<FloatValue>(opacity);
