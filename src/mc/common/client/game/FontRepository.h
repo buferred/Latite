@@ -25,8 +25,13 @@ namespace SDK {
         }
 
         class Font* getSmoothFont() {
-            if (!isInitialized() || fontList.size() <= 7) return nullptr;
-            return fontList[7].get();
+            if (!isInitialized()) return nullptr;
+
+            // FontRepository::mSmoothFontLatinFontId (after default, rune and unicode ids).
+            const auto id = hat::member_at<uint64_t>(this, 0xB0);
+            if (id >= fontList.size()) return nullptr;
+
+            return fontList[static_cast<size_t>(id)].get();
         }
     };
 }
