@@ -125,18 +125,35 @@ ModuleManager::ModuleManager() {
             for (auto& mod : items) {
                 if (mod->name() == moduleName) {
                     mod->setBlocked(true);
-                    Logger::Warn("Module {} disabled on 1.26.70: required game ABI/offset is unverified.",
-                                 moduleName);
+                    Logger::Warn("Module {} disabled: unsupported 1.26.70 ABI.", moduleName);
                     return;
                 }
             }
         };
 
-        for (auto const* name : { "BlockOutline", "Hitboxes", "ChunkBorders", "Zoom", "ToggleSprintSneak",
-                                  "TextHotkey", "WAILA", "ThirdPersonNametag", "DebugInfo", "PlayerList",
-                                  "ArmorHUD", "BreakIndicator", "ComboCounter", "CustomCoordinates",
-                                  "SpeedDisplay", "Direction", "ItemCounter", "AutoGG", "Nickname",
-                                  "DiscordPresence" }) {
+        constexpr std::array unsupportedModules {
+            "BlockOutline",
+            "Hitboxes",
+            "ChunkBorders",
+            "Zoom",
+            "ToggleSprintSneak",
+            "TextHotkey",
+            "WAILA",
+            "ThirdPersonNametag",
+            "DebugInfo",
+            "PlayerList",
+            "ArmorHUD",
+            "BreakIndicator",
+            "ComboCounter",
+            "CustomCoordinates",
+            "SpeedDisplay",
+            "Direction",
+            "ItemCounter",
+            "AutoGG",
+            "Nickname",
+            "DiscordPresence",
+        };
+        for (auto const* name : unsupportedModules) {
             blockUnsupportedModule(name);
         }
     }
