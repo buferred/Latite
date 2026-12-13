@@ -592,9 +592,12 @@ void Latite::threadsafeInit() {
     Latite::getPluginManager().loadPrerunScripts();
     Logger::Info("Loaded startup scripts");
 
+    Logger::Info("[Startup] Applying saved module configuration.");
     Latite::getConfigManager().applyModuleConfig();
+    Logger::Info("[Startup] Saved module configuration applied.");
 
     Latite::getRenderer().setShouldInit();
+    Logger::Info("[Startup] Renderer initialization requested.");
 
     Latite::getCommandManager().prefix = Latite::get().getCommandPrefix();
     Latite::getNotifications().push(LocalizeString::get("client.intro.welcome"));
