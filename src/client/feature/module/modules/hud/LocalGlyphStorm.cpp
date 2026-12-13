@@ -9,8 +9,8 @@ LocalGlyphStorm::LocalGlyphStorm()
     textSizeS = FloatValue(18.f);
     prefix = TextValue(L"");
     suffix = TextValue(L"");
-    addSliderSetting("glyphCount", L"Glyph count", L"Symbols drawn on your local HUD.", glyphCount,
-                     FloatValue(8.f), FloatValue(48.f), FloatValue(4.f));
+    addSliderSetting("glyphCount", L"Glyph count", L"Symbols drawn on your local HUD.",
+                     glyphCount, FloatValue(8.f), FloatValue(48.f), FloatValue(4.f));
 }
 
 std::wstringstream LocalGlyphStorm::text(bool, bool) {
