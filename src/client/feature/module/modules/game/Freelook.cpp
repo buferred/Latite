@@ -31,12 +31,13 @@ void Freelook::onTurnDelta(Event& evGeneric) {
 
     auto* client = SDK::ClientInstance::get();
     auto* player = client ? client->getLocalPlayer() : nullptr;
-    if (!player) return;
+    auto* actorRotation = player ? player->tryGetComponent<SDK::ActorRotationComponent>() : nullptr;
+    if (!player || !actorRotation) return;
 
     // Configs can enable hold modules before a world exists. Initialize lazily on the
     // first actual player turn instead of dereferencing a menu-time player pointer.
     if (!initialized) {
-        lastRot = player->getRot();
+        lastRot = actorRotation->rotation;
         initialized = true;
     }
 
@@ -54,8 +55,9 @@ void Freelook::onEnable() {
 
     auto* client = SDK::ClientInstance::get();
     auto* player = client ? client->getLocalPlayer() : nullptr;
-    if (player) {
-        lastRot = player->getRot();
+    auto* actorRotation = player ? player->tryGetComponent<SDK::ActorRotationComponent>() : nullptr;
+    if (player && actorRotation) {
+        lastRot = actorRotation->rotation;
         initialized = true;
     }
 }
@@ -66,8 +68,11 @@ void Freelook::onDisable() {
     auto* client = SDK::ClientInstance::get();
     auto* player = client ? client->getLocalPlayer() : nullptr;
     if (player) {
-        // Commit the final freelook direction when the hold key is released.
-        player->getRot() = lastRot;
+        // Commit the final freelook direction when the hold key is released. These
+        // components are entity-owned; avoid the unverified Actor::rotation member offset.
+        if (auto* actorRotation = player->tryGetComponent<SDK::ActorRotationComponent>()) {
+            actorRotation->rotation = lastRot;
+        }
         player->setYHeadRotations(lastRot.y, lastRot.y);
         player->setYBodyRotations(lastRot.y, lastRot.y);
     }
