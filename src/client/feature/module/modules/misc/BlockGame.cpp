@@ -285,8 +285,9 @@ void BlockGame::onKey(Event& evG) {
 void BlockGame::onRenderOverlay(Event& evG) {
     RenderOverlayEvent& ev = reinterpret_cast<RenderOverlayEvent&>(evG);
 
-    if (!SDK::ClientInstance::get() || !SDK::ClientInstance::get()->getLocalPlayer() ||
-        !SDK::ClientInstance::get()->minecraftGame->isCursorGrabbed()) {
+    auto* client = SDK::ClientInstance::get();
+    if (!client || !client->getLocalPlayer() || !client->minecraftGame ||
+        !client->minecraftGame->isCursorGrabbed()) {
         if (!gameOver && !paused) {
             paused = true;
         }
