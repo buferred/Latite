@@ -136,15 +136,15 @@ bool GenericHooks::Mouse_processInputQueue(void* a1, void* a2, void* a3, int* ou
         const auto state = it->data;
 
         if (button > 0) {
-            Vec2& mousePos = SDK::ClientInstance::get()->cursorPos;
-
+            // Use the coordinates carried by this MouseAction. ClientInstance::cursorPos at +0x5A0
+            // has not been verified for Bedrock 1.26.70.3.
             std::vector<PluginManager::Event::Value> values;
 
             PluginManager::Event::Value val { L"mouseX" };
-            val.val = static_cast<double>(mousePos.x);
+            val.val = static_cast<double>(it->x);
 
             PluginManager::Event::Value val2 { L"mouseY" };
-            val2.val = static_cast<double>(mousePos.y);
+            val2.val = static_cast<double>(it->y);
 
             PluginManager::Event::Value val3 { L"isDown" };
             val3.val = static_cast<bool>(state);
@@ -495,7 +495,8 @@ GenericHooks::GenericHooks()
 
     FogColorHook = addHook(Signatures::Dimension_getSkyColor.result, hkGetFogColor, "Dimension::getFogColor");
     GetTimeOfDayHook = addHook(Signatures::Dimension_getTimeOfDay.result, hkGetTimeOfDay, "Dimension::getTimeOfDay");
-    DimensionHook = addHook(Signatures::Dimension_tick.result, hkDimensionTick, "Dimension::tick");
+    // Disabled on 1.26.70.3: Dimension::weather at +0x1E8 is an unverified carried-over member offset.
+    // The hook writes through that pointer when weather is cancelled, so leave vanilla Dimension::tick untouched.
     AddMessageHook =
         addHook(Signatures::GuiMessageVector_emplaceBack.result, hkAddMessage, "std::vector<GuiMessage>::emplace_back");
     UpdatePlayerHook =
