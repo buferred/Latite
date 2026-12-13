@@ -13,9 +13,13 @@ namespace SDK {
         class MinecraftGame* __get_minecraftGame();
         __declspec(property(get = __get_minecraft)) class Minecraft* minecraft;
         class Minecraft* __get_minecraft();
-        CLASS_FIELD(class LevelRenderer*, levelRenderer, 0x1E0);
-        CLASS_FIELD(class PacketSender*, packetSender, 0x1F0);
-        CLASS_FIELD(class ClientInputHandler*, inputHandler, 0x200);
+
+        __declspec(property(get = __get_levelRenderer)) class LevelRenderer* levelRenderer;
+        class LevelRenderer* __get_levelRenderer();
+        __declspec(property(get = __get_packetSender)) class PacketSender* packetSender;
+        class PacketSender* __get_packetSender();
+        __declspec(property(get = __get_inputHandler)) class ClientInputHandler* inputHandler;
+        class ClientInputHandler* __get_inputHandler();
         CLASS_FIELD(struct Vec2, cursorPos, 0x5A0);
 
         static ClientInstance* get();
