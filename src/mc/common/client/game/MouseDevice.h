@@ -1,6 +1,7 @@
 #pragma once
 
 #include "MouseAction.h"
+#include "util/LMath.h"
 
 namespace SDK {
     class MouseDevice {
@@ -16,6 +17,9 @@ namespace SDK {
         bool buttonStates[7];
         std::vector<MouseAction> inputs;
         int32_t firstMovementType;
+
+        static Vec2 getCursorPosition() noexcept;
+        static void updateCursorPosition(float x, float y) noexcept;
 
         static MouseDevice* get();
     };
