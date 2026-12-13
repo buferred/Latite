@@ -22,8 +22,8 @@ Chat::Chat()
                      FloatValue(0.f), FloatValue(2.f), FloatValue(0.05f));
     addSliderSetting("messageDuration", L"Message Duration", L"How long each message stays visible.", messageDuration,
                      FloatValue(1.f), FloatValue(60.f), FloatValue(1.f));
-    addSliderSetting("textSize", L"Text Size", L"Chat message font size.", textSize, FloatValue(10.f),
-                     FloatValue(32.f), FloatValue(1.f));
+    addSliderSetting("textSize", L"Text Size", L"Chat message font size.", textSize, FloatValue(10.f), FloatValue(32.f),
+                     FloatValue(1.f));
 
     // Keep vanilla chat insertion untouched. Its visual panel is hidden only while this
     // module is active, and restored using its original position when disabled.
@@ -37,10 +37,10 @@ void Chat::render(DrawUtil& ctx, bool, bool inEditor) {
     const float rowHeight = std::max(fontSize * 1.45f, 22.f);
     const float windowHeight = rowHeight * static_cast<float>(maxVisibleMessages);
 
-    const auto duration = std::chrono::milliseconds(static_cast<int64_t>(
-        std::clamp(std::get<FloatValue>(messageDuration).value, 1.f, 60.f) * 1000.f));
-    const auto fadeDuration = std::chrono::milliseconds(static_cast<int64_t>(
-        std::clamp(std::get<FloatValue>(animationSpeed).value, 0.f, 2.f) * 1000.f));
+    const auto duration = std::chrono::milliseconds(
+        static_cast<int64_t>(std::clamp(std::get<FloatValue>(messageDuration).value, 1.f, 60.f) * 1000.f));
+    const auto fadeDuration = std::chrono::milliseconds(
+        static_cast<int64_t>(std::clamp(std::get<FloatValue>(animationSpeed).value, 0.f, 2.f) * 1000.f));
     const auto now = std::chrono::system_clock::now();
 
     const auto background = std::get<ColorValue>(backgroundColor).getMainColor();
@@ -74,9 +74,8 @@ void Chat::render(DrawUtil& ctx, bool, bool inEditor) {
         const d2d::Rect rowRect { 0.f, y, windowWidth, y + rowHeight };
         const d2d::Rect textRect { 6.f, y + 2.f, windowWidth - 6.f, y + rowHeight - 2.f };
         ctx.fillRectangle(rowRect, background.asAlpha(background.a * alpha));
-        ctx.drawText(textRect, text, foreground.asAlpha(foreground.a * alpha),
-                     Renderer::FontSelection::PrimaryRegular, fontSize, DWRITE_TEXT_ALIGNMENT_LEADING,
-                     DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false);
+        ctx.drawText(textRect, text, foreground.asAlpha(foreground.a * alpha), Renderer::FontSelection::PrimaryRegular,
+                     fontSize, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false);
     };
 
     float y = windowHeight - rowHeight;
@@ -88,7 +87,8 @@ void Chat::render(DrawUtil& ctx, bool, bool inEditor) {
         float alpha = 1.f;
         if (fadeDuration.count() > 0) {
             if (age < fadeDuration) {
-                alpha = std::clamp(static_cast<float>(age.count()) / static_cast<float>(fadeDuration.count()), 0.f, 1.f);
+                alpha = std::clamp(static_cast<float>(age.count()) / static_cast<float>(fadeDuration.count()),
+                                   0.f, 1.f);
             } else if (age > duration) {
                 const auto remaining = duration + fadeDuration - age;
                 alpha = std::clamp(static_cast<float>(remaining.count()) / static_cast<float>(fadeDuration.count()),
