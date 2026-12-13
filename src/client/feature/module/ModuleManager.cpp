@@ -133,7 +133,10 @@ ModuleManager::ModuleManager() {
         };
 
         for (auto const* name : { "BlockOutline", "Hitboxes", "ChunkBorders", "Zoom", "ToggleSprintSneak",
-                                  "Keystrokes", "TextHotkey", "WAILA", "ThirdPersonNametag" }) {
+                                  "TextHotkey", "WAILA", "ThirdPersonNametag", "DebugInfo", "TabList",
+                                  "ArmorHUD", "BreakIndicator", "ComboCounter", "CustomCoordinates",
+                                  "SpeedDisplay", "Direction", "ItemCounter", "AutoGG", "Nickname",
+                                  "DiscordPresence" }) {
             blockUnsupportedModule(name);
         }
     }
