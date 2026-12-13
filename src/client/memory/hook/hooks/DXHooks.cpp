@@ -96,22 +96,6 @@ namespace {
         return static_cast<std::uint32_t>(SwapChainPresentImpl(call->chain, call->syncInterval, call->flags));
     }
 
-    HRESULT CreateSwapChainImpl(IDXGIFactory2* factory, IUnknown* device, HWND hwnd,
-                                const DXGI_SWAP_CHAIN_DESC1* desc,
-                                const DXGI_SWAP_CHAIN_FULLSCREEN_DESC* fullscreenDesc,
-                                IDXGIOutput* output, IDXGISwapChain1** swapChain) {
-        if (device) {
-            ComPtr<ID3D12CommandQueue> queue;
-            if (SUCCEEDED(device->QueryInterface(IID_PPV_ARGS(&queue))) && queue) {
-                auto lock = Latite::getRenderer().lock();
-                Latite::getRenderer().setCommandQueue(queue.Get());
-            }
-        }
-
-        return origCreateSwapChain ? origCreateSwapChain(factory, device, hwnd, desc, fullscreenDesc, output, swapChain)
-                                   : E_FAIL;
-    }
-
     struct CreateSwapChainContext {
         IDXGIFactory2* factory;
         IUnknown* device;
@@ -122,10 +106,22 @@ namespace {
         IDXGISwapChain1** swapChain;
     };
 
+    HRESULT CreateSwapChainImpl(CreateSwapChainContext* call) {
+        if (call->device) {
+            ComPtr<ID3D12CommandQueue> queue;
+            if (SUCCEEDED(call->device->QueryInterface(IID_PPV_ARGS(&queue))) && queue) {
+                auto lock = Latite::getRenderer().lock();
+                Latite::getRenderer().setCommandQueue(queue.Get());
+            }
+        }
+
+        if (!origCreateSwapChain) return E_FAIL;
+        return origCreateSwapChain(call->factory, call->device, call->hwnd, call->desc, call->fullscreenDesc,
+                                   call->output, call->swapChain);
+    }
+
     std::uintptr_t __cdecl CreateSwapChainSehThunk(void* rawContext) {
-        auto* call = static_cast<CreateSwapChainContext*>(rawContext);
-        return static_cast<std::uint32_t>(CreateSwapChainImpl(call->factory, call->device, call->hwnd, call->desc,
-                                                               call->fullscreenDesc, call->output, call->swapChain));
+        return static_cast<std::uint32_t>(CreateSwapChainImpl(static_cast<CreateSwapChainContext*>(rawContext)));
     }
 
     using ResizeBuffersFunction = HRESULT(__stdcall*)(IDXGISwapChain*, UINT, UINT, UINT, DXGI_FORMAT, UINT);
@@ -141,10 +137,14 @@ namespace {
 
     HRESULT ResizeBuffersImpl(ResizeBuffersContext* call) {
         Latite::getRenderer().beginResize();
-        auto original = ResizeBuffersHook ? ResizeBuffersHook->oFunc<ResizeBuffersFunction>() : nullptr;
-        const HRESULT result = original ? original(call->chain, call->bufferCount, call->width, call->height,
-                                                    call->format, call->flags)
-                                        : DXGI_ERROR_INVALID_CALL;
+        ResizeBuffersFunction original = nullptr;
+        if (ResizeBuffersHook) original = ResizeBuffersHook->oFunc<ResizeBuffersFunction>();
+
+        HRESULT result = DXGI_ERROR_INVALID_CALL;
+        if (original) {
+            result = original(call->chain, call->bufferCount, call->width, call->height, call->format, call->flags);
+        }
+
         Latite::getRenderer().endResize();
         return result;
     }
@@ -169,11 +169,15 @@ namespace {
 
     HRESULT ResizeBuffers1Impl(ResizeBuffers1Context* call) {
         Latite::getRenderer().beginResize();
-        auto original = ResizeBuffers3Hook ? ResizeBuffers3Hook->oFunc<ResizeBuffers1Function>() : nullptr;
-        const HRESULT result =
-            original ? original(call->chain, call->bufferCount, call->width, call->height, call->format, call->flags,
-                                call->creationNodeMask, call->presentQueue)
-                     : DXGI_ERROR_INVALID_CALL;
+        ResizeBuffers1Function original = nullptr;
+        if (ResizeBuffers3Hook) original = ResizeBuffers3Hook->oFunc<ResizeBuffers1Function>();
+
+        HRESULT result = DXGI_ERROR_INVALID_CALL;
+        if (original) {
+            result = original(call->chain, call->bufferCount, call->width, call->height, call->format, call->flags,
+                              call->creationNodeMask, call->presentQueue);
+        }
+
         Latite::getRenderer().endResize();
         return result;
     }
@@ -199,8 +203,8 @@ namespace {
             }
         }
 
-        auto original = ExecuteCommandListsHook ? ExecuteCommandListsHook->oFunc<ExecuteCommandListsFunction>()
-                                                : nullptr;
+        if (!ExecuteCommandListsHook) return;
+        auto original = ExecuteCommandListsHook->oFunc<ExecuteCommandListsFunction>();
         if (original) original(call->queue, call->commandListCount, call->commandLists);
     }
 
@@ -238,7 +242,8 @@ HRESULT WINAPI DXHooks::CreateSwapChainForHWNDHook(IDXGIFactory2* factory, IUnkn
         CreateSwapChainSehThunk, &call, "Caught SEH exception in IDXGIFactory2::CreateSwapChainForHwnd hook");
     return static_cast<HRESULT>(static_cast<std::uint32_t>(result));
 #else
-    return CreateSwapChainImpl(factory, device, hwnd, desc, pFullscreenDesc, output, swapChain);
+    CreateSwapChainContext call { factory, device, hwnd, desc, pFullscreenDesc, output, swapChain };
+    return CreateSwapChainImpl(&call);
 #endif
 }
 
@@ -283,8 +288,8 @@ HRESULT __stdcall DXHooks::CommandQueue_ExecuteCommandLists(ID3D12CommandQueue* 
                                                             ID3D12CommandList* const* ppCommandLists) {
     ExecuteCommandListsContext call { queue, NumCommandLists, ppCommandLists };
 #ifdef LATITE_CRASH_REPORTING
-    DebugExceptionHandler::RunVoidWithSehGuard(
-        ExecuteCommandListsSehThunk, &call, "Caught SEH exception in ID3D12CommandQueue::ExecuteCommandLists hook");
+    DebugExceptionHandler::RunVoidWithSehGuard(ExecuteCommandListsSehThunk, &call,
+                                               "Caught SEH exception in ID3D12CommandQueue::ExecuteCommandLists hook");
 #else
     ExecuteCommandListsImpl(&call);
 #endif
