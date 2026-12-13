@@ -71,5 +71,6 @@ private:
     float scrollbarDragOffset = 0.f;
     uint64_t playerListSignature = 0;
     bool rowsDirty = true;
+    bool playerListUnavailable = false;
     bool draggingScrollbar = false;
 };
