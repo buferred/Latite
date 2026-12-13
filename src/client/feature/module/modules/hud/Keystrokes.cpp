@@ -85,7 +85,6 @@ Keystrokes::Keystrokes()
 Vec2 Keystrokes::drawKeystroke(DrawUtil& ctx, Vec2 const& pos, Keystroke& stroke) {
     d2d::Rect front = { pos.x, pos.y, pos.x + std::get<FloatValue>(keystrokeSize),
                         pos.y + std::get<FloatValue>(keystrokeSize) };
-    float scale = std::get<FloatValue>(textSize);
     ctx.fillRoundedRectangle(
         front, stroke.col,
         std::min(std::get<FloatValue>(this->radius).value, std::get<FloatValue>(keystrokeSize) / 2.f));
@@ -108,8 +107,8 @@ void Keystrokes::onClick(Event& evG) {
 }
 
 void Keystrokes::render(DrawUtil& dc, bool, bool inEditor) {
-    std::array<Stroke, 2> mouseButtons = { Stroke(std::bind_front(&Keystrokes::primaryClickPressed, this)),
-                                           Stroke(std::bind_front(&Keystrokes::secondaryClickPressed, this)) };
+    std::array<Stroke, 2> mouseButtonStrokes = { Stroke(std::bind_front(&Keystrokes::primaryClickPressed, this)),
+                                                 Stroke(std::bind_front(&Keystrokes::secondaryClickPressed, this)) };
 
     static std::array<Keystroke, 6> keystrokes = {
         Keystroke("forward", isForwardPressed),
@@ -123,23 +122,23 @@ void Keystrokes::render(DrawUtil& dc, bool, bool inEditor) {
     const float ls = std::get<FloatValue>(lerpSpeed);
     const float lerpT = std::clamp(Latite::getRenderer().getDeltaTime() * 60.f, 0.f, 1.f) * ls;
 
-    for (auto& key : keystrokes) {
+    for (auto& stroke : keystrokes) {
         if (ls > 0.01f) {
-            key.col = util::LerpColorState(key.col, d2d::Color(std::get<ColorValue>(this->pressedColor).getMainColor()),
-                                           d2d::Color(std::get<ColorValue>(this->unpressedColor).getMainColor()),
-                                           key.get(), lerpT);
-            key.textCol = util::LerpColorState(
-                key.textCol, d2d::Color(std::get<ColorValue>(this->pressedTextColor).getMainColor()),
-                d2d::Color(std::get<ColorValue>(this->unpressedTextColor).getMainColor()), key.get(), lerpT);
+            stroke.col = util::LerpColorState(
+                stroke.col, d2d::Color(std::get<ColorValue>(this->pressedColor).getMainColor()),
+                d2d::Color(std::get<ColorValue>(this->unpressedColor).getMainColor()), stroke.get(), lerpT);
+            stroke.textCol = util::LerpColorState(
+                stroke.textCol, d2d::Color(std::get<ColorValue>(this->pressedTextColor).getMainColor()),
+                d2d::Color(std::get<ColorValue>(this->unpressedTextColor).getMainColor()), stroke.get(), lerpT);
         } else {
-            key.col = key.get() ? d2d::Color(std::get<ColorValue>(this->pressedColor).getMainColor())
-                                : d2d::Color(std::get<ColorValue>(this->unpressedColor).getMainColor());
-            key.textCol = key.get() ? d2d::Color(std::get<ColorValue>(this->pressedTextColor).getMainColor())
-                                    : d2d::Color(std::get<ColorValue>(this->unpressedTextColor).getMainColor());
+            stroke.col = stroke.get() ? d2d::Color(std::get<ColorValue>(this->pressedColor).getMainColor())
+                                      : d2d::Color(std::get<ColorValue>(this->unpressedColor).getMainColor());
+            stroke.textCol = stroke.get() ? d2d::Color(std::get<ColorValue>(this->pressedTextColor).getMainColor())
+                                          : d2d::Color(std::get<ColorValue>(this->unpressedTextColor).getMainColor());
         }
     }
 
-    for (auto& btn : mouseButtons) {
+    for (auto& btn : mouseButtonStrokes) {
         if (ls > 0.01f) {
             btn.col = util::LerpColorState(btn.col, d2d::Color(std::get<ColorValue>(this->pressedColor).getMainColor()),
                                            d2d::Color(std::get<ColorValue>(this->unpressedColor).getMainColor()),
