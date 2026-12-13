@@ -12,8 +12,9 @@ ScreenManager::ScreenManager() {
 }
 
 void ScreenManager::activateScreen(Screen& screen, bool ignoreAnims) {
+    auto* client = SDK::ClientInstance::get();
     if (this->activeScreen && &this->activeScreen->get() == &screen) {
-        SDK::ClientInstance::get()->releaseCursor();
+        if (client) client->releaseCursor();
         return;
     }
 
@@ -23,7 +24,7 @@ void ScreenManager::activateScreen(Screen& screen, bool ignoreAnims) {
 
     this->activeScreen = screen;
     screen.setActive(true, ignoreAnims);
-    SDK::ClientInstance::get()->releaseCursor();
+    if (client) client->releaseCursor();
 }
 
 void ScreenManager::exitCurrentScreen() {
@@ -31,7 +32,9 @@ void ScreenManager::exitCurrentScreen() {
         this->activeScreen->get().resetInputState();
         this->activeScreen->get().setActive(false);
         this->activeScreen = std::nullopt;
-        SDK::ClientInstance::get()->grabCursor();
+        if (auto* client = SDK::ClientInstance::get()) {
+            client->grabCursor();
+        }
     }
 }
 
