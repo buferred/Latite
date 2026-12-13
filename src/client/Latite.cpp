@@ -674,8 +674,8 @@ void Latite::initSettings() {
         auto set = std::make_shared<Setting>("menuKey", LocalizeString::get("client.settings.menuKey.name"),
                                              LocalizeString::get("client.settings.menuKey.desc"));
         set->value = &this->menuKey;
-        set->callback = [this](Setting& set) {
-            Latite::getScreenManager().get<HUDEditor>().key = this->getMenuKey();
+        set->callback = [this](Setting&) {
+            Latite::getScreenManager().get<ClickGUI>().key = this->getMenuKey();
         };
         this->getSettings().addSetting(set);
     }
@@ -690,19 +690,6 @@ void Latite::initSettings() {
             std::make_shared<Setting>("menuBlurEnabled", LocalizeString::get("client.settings.menuBlurEnabled.name"),
                                       LocalizeString::get("client.settings.menuBlurEnabled.desc"));
         set->value = &this->menuBlurEnabled;
-        this->getSettings().addSetting(set);
-    }
-    {
-        auto set = std::make_shared<Setting>("useDX11", LocalizeString::get("client.settings.useDX11.name"),
-                                             LocalizeString::get("client.settings.useDX11.desc"));
-        set->value = &this->useDX11;
-        this->getSettings().addSetting(set);
-    }
-    {
-        auto set = std::make_shared<Setting>("forceDisableVSync",
-                                             LocalizeString::get("client.settings.forceDisableVSync.name"),
-                                             LocalizeString::get("client.settings.forceDisableVSync.desc"));
-        set->value = &this->forceDisableVSync;
         this->getSettings().addSetting(set);
     }
     {
@@ -961,21 +948,6 @@ void Latite::onUpdate(Event& evGeneric) {
     controllerInput.update();
     getKeyboard().findTextInput();
     Latite::getPluginManager().runScriptingOperations();
-
-    static bool lastDX11 = std::get<BoolValue>(this->useDX11);
-    if (std::get<BoolValue>(useDX11) != lastDX11) {
-        if (lastDX11) {
-            if (Latite::get().gameVersion == "1.26.70") {
-                Logger::Warn("DX11 setting notification skipped: 1.26.70 GuiData display ABI is unverified.");
-            } else {
-                Latite::getClientMessageQueue().display(
-                    util::WFormat(LocalizeString::get("client.settings.dx11EnabledMsg.name")));
-            }
-        } else {
-            Latite::getRenderer().setShouldReinit();
-        }
-        lastDX11 = std::get<BoolValue>(useDX11);
-    }
 
     // ClientInstance::minecraft (+0x1D0) and Minecraft::timer (+0xE8) are not verified
     // for Bedrock 1.26.70.3. Do not follow that stale object chain from the per-frame update.
