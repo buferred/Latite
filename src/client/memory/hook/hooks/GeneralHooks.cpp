@@ -170,6 +170,13 @@ bool GenericHooks::Mouse_processInputQueue(void* a1, void* a2, void* a3) {
             }
         }
 
+        // Action 0 is pointer movement, not a click. Dispatching ClickEvent(None)
+        // for every movement packet needlessly runs the entire click listener set.
+        if (button == 0) {
+            ++it;
+            continue;
+        }
+
         ClickEvent ev { button, static_cast<char>(state) };
         if (Eventing::get().dispatch(ev)) {
             it = mouse->inputs.erase(it);
