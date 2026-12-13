@@ -58,9 +58,11 @@
 #include "modules/hud/DirectionHud.h"
 
 #include "client/event/events/KeyUpdateEvent.h"
+#include "client/Latite.h"
+#include "util/Logger.h"
 
 ModuleManager::ModuleManager() {
-#ifdef LATITE_DEBUG
+#ifdef LATITE_ENABLE_TEST_MODULE
     this->items.push_back(std::make_shared<TestModule>());
 #endif
     this->items.push_back(std::make_shared<Zoom>());
@@ -114,6 +116,27 @@ ModuleManager::ModuleManager() {
     this->items.push_back(std::make_shared<BlockGame>());
     this->items.push_back(std::make_shared<SkinStealer>());
     this->items.push_back(std::make_shared<KillNotification>());
+
+    if (Latite::get().gameVersion == "1.26.70") {
+        // These modules still use Bedrock members/ABIs that were carried forward from older
+        // versions but have not been verified on 1.26.70.3. Block them before config loading
+        // so a saved enabled=true value cannot execute those stale access paths.
+        auto blockUnsupportedModule = [this](char const* moduleName) {
+            for (auto& mod : items) {
+                if (mod->name() == moduleName) {
+                    mod->setBlocked(true);
+                    Logger::Warn("Module {} disabled on 1.26.70: required game ABI/offset is unverified.",
+                                 moduleName);
+                    return;
+                }
+            }
+        };
+
+        for (auto const* name : { "BlockOutline", "Hitboxes", "ChunkBorders", "Zoom", "ToggleSprintSneak",
+                                  "Keystrokes", "TextHotkey", "WAILA", "ThirdPersonNametag" }) {
+            blockUnsupportedModule(name);
+        }
+    }
 
     for (auto& mod : items) {
         mod->onInit();
