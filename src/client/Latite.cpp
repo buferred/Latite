@@ -927,15 +927,20 @@ void Latite::onUpdate(Event& evGeneric) {
 
     auto* connectionInfo = SDK::RemoteConnectorComposite::getConnectionInfo();
 
-    if (!connectionInfo || (connectionInfo->unresolvedUrl.empty() && connectionInfo->hostIpAddress.empty() &&
-                            connectionInfo->thirdPartyServerInfo.creatorName.empty())) {
-        // updateModuleBlocking();
+    // Do not clear the 1.26.70 compatibility blocklist when connection metadata is unavailable.
+    // The metadata path is deliberately disabled for this build because its PacketSender chain
+    // is unverified; blindly clearing all blocks here would reactivate the exact crashing modules.
+    if (gameVersion != "1.26.70" &&
+        (!connectionInfo || (connectionInfo->unresolvedUrl.empty() && connectionInfo->hostIpAddress.empty() &&
+                             connectionInfo->thirdPartyServerInfo.creatorName.empty()))) {
         getModuleManager().forEach([](std::shared_ptr<Module> mod) {
             mod->setBlocked(false);
         });
     }
 
-    if (std::get<BoolValue>(centerCursorMenus) && SDK::ClientInstance::get()->minecraftGame->isCursorGrabbed()) {
+    auto* client = SDK::ClientInstance::get();
+    if (std::get<BoolValue>(centerCursorMenus) && client && client->minecraftGame &&
+        client->minecraftGame->isCursorGrabbed()) {
         centerCursorInGameWindow();
     }
 
