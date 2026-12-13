@@ -172,7 +172,7 @@ void Keystrokes::render(DrawUtil& dc, bool, bool inEditor) {
         float mbHeight = std::get<FloatValue>(mouseButtonHeight);
         float rad = std::min(std::get<FloatValue>(this->radius).value, mbHeight / 2.f);
         {
-            auto& btn = mouseButtons[0];
+            auto& btn = mouseButtonStrokes[0];
             d2d::Rect mb = { 0.f, pos.y, pos.x, pos.y + mbHeight };
             mb.right -= (mb.getWidth() / 2);
             dc.fillRoundedRectangle(mb, btn.col, rad);
@@ -191,7 +191,7 @@ void Keystrokes::render(DrawUtil& dc, bool, bool inEditor) {
             }
         }
         {
-            auto& btn = mouseButtons[1];
+            auto& btn = mouseButtonStrokes[1];
             d2d::Rect mb = { 0.f, pos.y, pos.x, pos.y + mbHeight };
             mb.left += (mb.getWidth() / 2) + pad;
 
