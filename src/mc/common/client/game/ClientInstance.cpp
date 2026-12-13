@@ -13,8 +13,10 @@ SDK::ClientInstance* SDK::ClientInstance::get() {
 
 void SDK::ClientInstance::capture(ClientInstance* ci) noexcept {
     if (!ci) return;
-    ClientInstance* expected = nullptr;
-    instance.compare_exchange_strong(expected, ci, std::memory_order_acq_rel);
+
+    // World transitions can replace the active ClientInstance. Keep the latest instance observed by the
+    // getLocalPlayer hook instead of permanently retaining the first menu-time pointer.
+    instance.store(ci, std::memory_order_release);
 }
 
 SDK::MinecraftGame* SDK::ClientInstance::__get_minecraftGame() {
