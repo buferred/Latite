@@ -520,11 +520,19 @@ void Latite::completeEjectFromRenderThread() noexcept {
 }
 
 SDK::Font* Latite::getFont() {
+    auto* game = SDK::MinecraftGame::get();
+    if (!game) return nullptr;
+
+    auto* fontRepository = game->getFontRepository();
+    if (!fontRepository) return nullptr;
+
     switch (this->mcRendFont.getSelectedKey()) {
-    case 0:
-        return SDK::ClientInstance::get()->minecraftGame->getFontRepository()->getMinecraftFont();
+    case 0: {
+        auto* font = fontRepository->getMinecraftFont();
+        return font ? font : fontRepository->getSmoothFont();
+    }
     case 1:
-        return SDK::ClientInstance::get()->minecraftGame->getFontRepository()->getSmoothFont();
+        return fontRepository->getSmoothFont();
     default:
         Logger::Fatal("Unknown font selected: {}", this->mcRendFont.getSelectedKey());
         throw std::runtime_error("Unknown font");
