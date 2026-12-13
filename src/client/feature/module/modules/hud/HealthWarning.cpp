@@ -21,18 +21,26 @@ HealthWarning::HealthWarning()
 
 void HealthWarning::onRenderLayer(Event& evG) {
     RenderLayerEvent& ev = reinterpret_cast<RenderLayerEvent&>(evG);
-    SDK::ScreenView* screenView = ev.getScreenView();
+    auto* screenView = ev.getScreenView();
+    if (!screenView || !screenView->visualTree || !screenView->visualTree->rootControl) return;
 
-    if (!SDK::ClientInstance::get()->getLocalPlayer()) return;
+    auto* client = SDK::ClientInstance::get();
+    auto* player = client ? client->getLocalPlayer() : nullptr;
+    auto* game = client ? client->minecraftGame : nullptr;
+    auto* context = ev.getUIRenderContext();
+    if (!player || !game || !context ||
+        screenView->visualTree->rootControl->name != "hud_screen") {
+        return;
+    }
+
+    auto* fontRepository = game->getFontRepository();
+    auto* font = fontRepository ? fontRepository->getMinecraftFont() : nullptr;
+    if (!font) return;
 
     StoredColor vignette = std::get<ColorValue>(vignetteColor).getMainColor();
+    MCDrawUtil dc { context, font };
 
-    MCDrawUtil dc { ev.getUIRenderContext(),
-                    SDK::ClientInstance::get()->minecraftGame->getFontRepository()->getMinecraftFont() };
-
-    if (std::get<FloatValue>(healthPointThreshold) >
-            SDK::ClientInstance::get()->getLocalPlayer()->getHealth().value_or(20.f) &&
-        screenView->visualTree->rootControl->name == "hud_screen") {
+    if (std::get<FloatValue>(healthPointThreshold) > player->getHealth().value_or(20.f)) {
         dc.drawVignette({ vignette.r, vignette.g, vignette.b, vignette.a }, std::get<FloatValue>(vignetteFade));
     }
 }
