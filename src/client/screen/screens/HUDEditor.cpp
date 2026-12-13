@@ -175,8 +175,7 @@ void HUDEditor::onRenderLayer(Event& evGeneric) {
     const bool mcRenderer = Latite::get().useMinecraftRenderer();
 
     static std::atomic<bool> loggedHudScreen { false };
-    if (rootControl->name == "hud_screen" &&
-        !loggedHudScreen.exchange(true, std::memory_order_acq_rel)) {
+    if (rootControl->name == "hud_screen" && !loggedHudScreen.exchange(true, std::memory_order_acq_rel)) {
         Logger::Info("[HUDRender] Bedrock hud_screen callback reached.");
     }
 
@@ -344,9 +343,10 @@ void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx) {
         if (mod->isHud() && mod->isEnabled() && reinterpret_cast<HUDModule*>(mod.get())->isActive()) {
             auto hudModule = static_cast<HUDModule*>(mod.get());
             renderModule(hudModule, ctx);
-            hudModule->storePos(ctx ? guiData->screenSize
-                                    : Vec2(Latite::getRenderer().getScreenSize().width,
-                                           Latite::getRenderer().getScreenSize().height));
+            const Vec2 screenSize =
+                ctx ? guiData->screenSize
+                    : Vec2(Latite::getRenderer().getScreenSize().width, Latite::getRenderer().getScreenSize().height);
+            hudModule->storePos(screenSize);
         }
     });
 }
