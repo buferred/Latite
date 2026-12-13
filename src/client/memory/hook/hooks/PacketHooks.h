@@ -16,5 +16,5 @@ class PacketHooks : public HookGroup {
 public:
     PacketHooks();
 
-    void initPacketSender(SDK::PacketSender* sender);
+    bool initPacketSender(SDK::PacketSender* sender);
 };
