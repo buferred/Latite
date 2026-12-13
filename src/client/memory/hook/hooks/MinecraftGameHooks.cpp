@@ -26,7 +26,7 @@ namespace {
         _updateHook->oFunc<decltype(&updateImpl)>()(game);
         if (!dispatchEnabled.load(std::memory_order_acquire)) return;
         const bool traceThisUpdate = firstDispatch.exchange(false, std::memory_order_acq_rel);
-        if (traceThisUpdate) Logger::Info("[GameHook] First MinecraftGame::_update dispatch entered after vanilla update.");
+        if (traceThisUpdate) Logger::Info("[GameHook] First update dispatch started.");
         UpdateEvent ev {};
 
         {
