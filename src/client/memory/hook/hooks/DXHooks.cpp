@@ -136,7 +136,7 @@ HRESULT __stdcall DXHooks::SwapChain_Present(IDXGISwapChain* chain, UINT SyncInt
     SwapChainPresentContext call { chain, SyncInterval, Flags };
 #ifdef LATITE_CRASH_REPORTING
     const auto result = DebugExceptionHandler::RunWithSehGuard(SwapChainPresentSehThunk, &call,
-                                                                   "Caught SEH exception in IDXGISwapChain::Present hook");
+                                                               "Caught SEH exception in IDXGISwapChain::Present hook");
     return static_cast<HRESULT>(static_cast<std::uint32_t>(result));
 #else
     return SwapChainPresentImpl(chain, SyncInterval, Flags);
