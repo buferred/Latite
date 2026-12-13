@@ -188,14 +188,6 @@ public:
                                     "48 8D 0D ? ? ? ? 4C 8D 44 24 ? BA ? ? ? ? 41 B9 ? ? ? ? E8 ? ? ? ? 48 C7 05"_sig,
                                     "GpuInfo" };
 
-    // ref: RakPeer vtable; 88 51 12 c3 -> xref -> third func above it
-    inline static SigImpl RakPeer_GetAveragePing {
-        [](memory::signature_store&, uintptr_t res) {
-            return res;
-        },
-        "48 81 EC ? ? ? ? 48 8B 05 ? ? ? ? 48 31 E0 48 89 84 24 ? ? ? ? 4C 8B 02 4C 3B 05 ? ? ? ? 0F 85 ? ? ? ? 0F B7 42 ? F2 0F 10 82 ? ? ? ? 66 89 44 24 ? 0F 10 4A ? 0F 10 52 ? 0F 10 5A ? 0F 10 62 ? 0F 11 4C 24 ? 0F 11 54 24 ? 0F 11 5C 24 ? 0F 11 64 24 ? 0F 10 4A ? 0F 11 4C 24 ? 0F 10 4A ? 0F 11 4C 24 ? 0F 10 4A ? 0F 11 8C 24 ? ? ? ? 0F 10 8A ? ? ? ? 0F 11 8C 24 ? ? ? ? F3 0F 11 84 24 ? ? ? ? 48 8D 54 24 ? 45 31 C0 45 31 C9 E8 ? ? ? ? 48 85 C0 0F 84 ? ? ? ? 0F B7 88"_sig,
-        "RakPeer::GetAveragePing"
-    };
 
     inline static SigImpl LocalPlayer_applyTurnDelta {
         [](memory::signature_store&, uintptr_t res) {
