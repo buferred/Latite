@@ -5,11 +5,52 @@
 #include <limits>
 #include <type_traits>
 #include <unordered_map>
+#include <mutex>
 
 namespace {
+    bool IsMemoryRangeReadable(const void* pointer, size_t size) {
+        const uintptr_t address = reinterpret_cast<uintptr_t>(pointer);
+        if (!pointer || address < 0x10000 || size == 0 ||
+            size > std::numeric_limits<uintptr_t>::max() - address) {
+            return false;
+        }
+
+        MEMORY_BASIC_INFORMATION info {};
+        if (VirtualQuery(pointer, &info, sizeof(info)) != sizeof(info) || info.State != MEM_COMMIT ||
+            (info.Protect & PAGE_GUARD) != 0) {
+            return false;
+        }
+
+        const DWORD protection = info.Protect & 0xFF;
+        const bool readable = protection == PAGE_READONLY || protection == PAGE_READWRITE ||
+                              protection == PAGE_WRITECOPY || protection == PAGE_EXECUTE_READ ||
+                              protection == PAGE_EXECUTE_READWRITE || protection == PAGE_EXECUTE_WRITECOPY;
+        if (!readable) return false;
+
+        const uintptr_t regionStart = reinterpret_cast<uintptr_t>(info.BaseAddress);
+        const uintptr_t regionEnd = regionStart + info.RegionSize;
+        return address >= regionStart && address <= regionEnd && size <= regionEnd - address;
+    }
+
+    bool IsMemoryExecutable(const void* pointer) {
+        const uintptr_t address = reinterpret_cast<uintptr_t>(pointer);
+        if (!pointer || address < 0x10000) return false;
+
+        MEMORY_BASIC_INFORMATION info {};
+        if (VirtualQuery(pointer, &info, sizeof(info)) != sizeof(info) || info.State != MEM_COMMIT ||
+            (info.Protect & PAGE_GUARD) != 0) {
+            return false;
+        }
+
+        const DWORD protection = info.Protect & 0xFF;
+        return protection == PAGE_EXECUTE || protection == PAGE_EXECUTE_READ ||
+               protection == PAGE_EXECUTE_READWRITE || protection == PAGE_EXECUTE_WRITECOPY;
+    }
+
     std::shared_ptr<Hook> SetTitlePacketRead;
     std::shared_ptr<Hook> TextPacketRead;
-    std::shared_ptr<Hook> SendToServerHook;
+    std::mutex PacketSenderHooksMutex;
+    std::unordered_map<SDK::PacketSender*, std::shared_ptr<Hook>> PacketSenderHooks;
     std::shared_ptr<Hook> CreatePacketHook;
 
     constexpr size_t PacketHookArraySize =
@@ -20,13 +61,19 @@ namespace {
 }
 
 void PacketHooks::PacketSender_sendToServer(SDK::PacketSender* sender, SDK::Packet* packet) {
-    SendPacketEvent ev { packet };
-
-    if (Eventing::get().dispatch(ev)) {
-        return;
+    std::shared_ptr<Hook> hook;
+    {
+        std::lock_guard lock(PacketSenderHooksMutex);
+        auto it = PacketSenderHooks.find(sender);
+        if (it == PacketSenderHooks.end()) return;
+        hook = it->second;
     }
 
-    SendToServerHook->oFunc<decltype(&PacketSender_sendToServer)>()(sender, packet);
+    SendPacketEvent ev { packet };
+    if (Eventing::get().dispatch(ev)) return;
+
+    auto original = hook->oFunc<decltype(&PacketSender_sendToServer)>();
+    if (original) original(sender, packet);
 }
 
 std::shared_ptr<SDK::Packet> PacketHooks::MinecraftPackets_createPacket(SDK::PacketID packetId) {
@@ -221,8 +268,20 @@ PacketHooks::PacketHooks() {
     }
 }
 
-void PacketHooks::initPacketSender(SDK::PacketSender* sender) {
+bool PacketHooks::initPacketSender(SDK::PacketSender* sender) {
+    if (!IsMemoryRangeReadable(sender, sizeof(uintptr_t))) return false;
+
     uintptr_t* vtable = *reinterpret_cast<uintptr_t**>(sender);
-    SendToServerHook =
-        addTableSwapHook((uintptr_t)(vtable + 2), PacketSender_sendToServer, "PacketSender::sendToServer");
+    if (!IsMemoryRangeReadable(vtable, sizeof(uintptr_t) * 3)) return false;
+    if (!IsMemoryExecutable(reinterpret_cast<void*>(vtable[2]))) return false;
+
+    std::lock_guard lock(PacketSenderHooksMutex);
+    if (PacketSenderHooks.find(sender) != PacketSenderHooks.end()) return true;
+
+    auto hook =
+        addTableSwapHook(reinterpret_cast<uintptr_t>(vtable + 2), PacketSender_sendToServer, "PacketSender::sendToServer");
+    if (!hook || !hook->oFunc<decltype(&PacketSender_sendToServer)>()) return false;
+
+    PacketSenderHooks.emplace(sender, hook);
+    return true;
 }
