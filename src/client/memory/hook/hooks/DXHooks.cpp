@@ -272,8 +272,8 @@ HRESULT __stdcall DXHooks::SwapChain_ResizeBuffers(IDXGISwapChain* chain, UINT B
 HRESULT __stdcall DXHooks::SwapChain3_ResizeBuffers1(IDXGISwapChain3* chain, UINT BufferCount, UINT Width, UINT Height,
                                                      DXGI_FORMAT NewFormat, UINT SwapChainFlags,
                                                      const UINT* pCreationNodeMask, IUnknown* const* ppPresentQueue) {
-    ResizeBuffers1Context call { chain, BufferCount, Width, Height, NewFormat, SwapChainFlags, pCreationNodeMask,
-                                 ppPresentQueue };
+    ResizeBuffers1Context call { chain, BufferCount, Width, Height, NewFormat, SwapChainFlags,
+                                 pCreationNodeMask, ppPresentQueue };
 #ifdef LATITE_CRASH_REPORTING
     const auto result = DebugExceptionHandler::RunWithSehGuard(
         ResizeBuffers1SehThunk, &call, "Caught SEH exception in IDXGISwapChain3::ResizeBuffers1 hook");
