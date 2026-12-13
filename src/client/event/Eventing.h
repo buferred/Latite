@@ -1,17 +1,19 @@
 #pragma once
 #include "client/event/Event.h"
 #include "client/event/Listener.h"
+#include <array>
 #include <bit>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
-#include <shared_mutex>
-#include <vector>
-#include <algorithm>
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <shared_mutex>
 #include <type_traits>
 #include <unordered_map>
+#include <vector>
+#include <algorithm>
 
 class Eventing final {
 public:
@@ -23,23 +25,37 @@ public:
         requires std::derived_from<std::remove_reference_t<T>, Event>
     {
         using EventType = std::remove_reference_t<T>;
-        std::vector<Registration> snapshot;
+
+        // Input callbacks run on every key and mouse event. Building a std::vector
+        // snapshot here routes every event through the game's global allocator.
+        // Keep the normal listener set on the stack; retain a heap-backed overflow
+        // for unusually large listener sets without changing dispatch semantics.
+        constexpr std::size_t stackSnapshotCapacity = 128;
+        std::array<std::optional<Registration>, stackSnapshotCapacity> stackSnapshot {};
+        std::size_t stackSnapshotSize = 0;
+        std::vector<Registration> overflowSnapshot;
 
         {
             std::shared_lock lock { mutex };
             for (auto const& registration : listeners) {
-                if (registration.hash == EventType::hash) {
-                    snapshot.push_back(registration);
+                if (registration.hash != EventType::hash) {
+                    continue;
+                }
+
+                if (stackSnapshotSize < stackSnapshot.size()) {
+                    stackSnapshot[stackSnapshotSize++].emplace(registration);
+                } else {
+                    overflowSnapshot.push_back(registration);
                 }
             }
         }
 
-        for (auto const& registration : snapshot) {
+        auto invoke = [&](Registration const& registration) {
             auto const& state = registration.state;
             std::lock_guard invocationLock { state->invocationMutex };
 
             if (!state->active || !state->listener) {
-                continue;
+                return false;
             }
 
             if ((registration.callback.callWhileInactive || state->listener->shouldListen()) &&
@@ -53,7 +69,21 @@ public:
                     }
                 }
             }
+            return false;
+        };
+
+        for (std::size_t i = 0; i < stackSnapshotSize; ++i) {
+            if (invoke(*stackSnapshot[i])) {
+                return true;
+            }
         }
+
+        for (auto const& registration : overflowSnapshot) {
+            if (invoke(registration)) {
+                return true;
+            }
+        }
+
         return false;
     }
 
