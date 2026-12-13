@@ -71,6 +71,7 @@ protected:
     bool resizable;
     bool active = true;
     bool showPreview = true;
+    bool storedPositionPending = false;
 
 public:
     [[nodiscard]] virtual bool isActive() { return active; }
