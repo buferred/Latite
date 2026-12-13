@@ -1,8 +1,33 @@
 #include "pch.h"
 #include "Keystrokes.h"
 #include "client/input/Keyboard.h"
-#include <array>
-#include <client/Latite.h>
+#include "client/Latite.h"
+
+namespace {
+    bool isForwardPressed() {
+        return Latite::getKeyboard().isKeyDown('W');
+    }
+
+    bool isLeftPressed() {
+        return Latite::getKeyboard().isKeyDown('A');
+    }
+
+    bool isBackPressed() {
+        return Latite::getKeyboard().isKeyDown('S');
+    }
+
+    bool isRightPressed() {
+        return Latite::getKeyboard().isKeyDown('D');
+    }
+
+    bool isSneakPressed() {
+        return Latite::getKeyboard().isKeyDown(VK_SHIFT);
+    }
+
+    bool isJumpPressed() {
+        return Latite::getKeyboard().isKeyDown(VK_SPACE);
+    }
+}
 
 Keystrokes::Keystrokes()
     : HUDModule("Keystrokes", LocalizeString::get("client.hudmodule.keystrokes.name"),
@@ -54,14 +79,13 @@ Keystrokes::Keystrokes()
     addSetting("uptCol", LocalizeString::get("client.hudmodule.keystrokes.uptCol.name"),
                LocalizeString::get("client.hudmodule.keystrokes.uptCol.desc"), unpressedTextColor);
 
-    listen<ClickEvent>((EventListenerFunc)&Keystrokes::onClick);
+    listen<ClickEvent>(static_cast<EventListenerFunc>(&Keystrokes::onClick));
 }
 
 Vec2 Keystrokes::drawKeystroke(DrawUtil& ctx, Vec2 const& pos, Keystroke& stroke) {
     d2d::Rect front = { pos.x, pos.y, pos.x + std::get<FloatValue>(keystrokeSize),
                         pos.y + std::get<FloatValue>(keystrokeSize) };
-    float scale =
-        std::get<FloatValue>(textSize); // ctx.scaleTextInBounds(key, 1 * textSize, (front.right - front.left), 2);
+    float scale = std::get<FloatValue>(textSize);
     ctx.fillRoundedRectangle(
         front, stroke.col,
         std::min(std::get<FloatValue>(this->radius).value, std::get<FloatValue>(keystrokeSize) / 2.f));
@@ -84,53 +108,23 @@ void Keystrokes::onClick(Event& evG) {
 }
 
 void Keystrokes::render(DrawUtil& dc, bool, bool inEditor) {
-    // W, S, A, D keys
-    // + sneak, space, LMB, RMB
-
-    static std::array<Stroke, 2> mouseButtons = { Stroke([this]() { return primaryClickState; }),
-                                                  Stroke([this]() { return secondaryClickState; }) };
-
-    static std::array<Keystroke, 6> keystrokes = {
-        Keystroke("forward", []() {
-            auto* client = SDK::ClientInstance::get();
-            auto* player = client ? client->getLocalPlayer() : nullptr;
-            auto* input = player ? player->getMoveInputComponent() : nullptr;
-            return input && input->rawInputState.up;
-        }),
-        Keystroke("left", []() {
-            auto* client = SDK::ClientInstance::get();
-            auto* player = client ? client->getLocalPlayer() : nullptr;
-            auto* input = player ? player->getMoveInputComponent() : nullptr;
-            return input && input->rawInputState.left;
-        }),
-        Keystroke("back", []() {
-            auto* client = SDK::ClientInstance::get();
-            auto* player = client ? client->getLocalPlayer() : nullptr;
-            auto* input = player ? player->getMoveInputComponent() : nullptr;
-            return input && input->rawInputState.down;
-        }),
-        Keystroke("right", []() {
-            auto* client = SDK::ClientInstance::get();
-            auto* player = client ? client->getLocalPlayer() : nullptr;
-            auto* input = player ? player->getMoveInputComponent() : nullptr;
-            return input && input->rawInputState.right;
-        }),
-        Keystroke("sneak", []() {
-            auto* client = SDK::ClientInstance::get();
-            auto* player = client ? client->getLocalPlayer() : nullptr;
-            auto* input = player ? player->getMoveInputComponent() : nullptr;
-            return input && input->rawInputState.sneakDown;
-        }),
-        Keystroke("jump", []() {
-            auto* client = SDK::ClientInstance::get();
-            auto* player = client ? client->getLocalPlayer() : nullptr;
-            auto* input = player ? player->getMoveInputComponent() : nullptr;
-            return input && input->rawInputState.jumpDown;
-        })
+    std::array<Stroke, 2> mouseButtons = {
+        Stroke(std::bind_front(&Keystrokes::primaryClickPressed, this)),
+        Stroke(std::bind_front(&Keystrokes::secondaryClickPressed, this))
     };
 
-    float ls = std::get<FloatValue>(lerpSpeed);
-    float lerpT = std::clamp(Latite::getRenderer().getDeltaTime() * 60.f, 0.f, 1.f) * ls;
+    static std::array<Keystroke, 6> keystrokes = {
+        Keystroke("forward", isForwardPressed),
+        Keystroke("left", isLeftPressed),
+        Keystroke("back", isBackPressed),
+        Keystroke("right", isRightPressed),
+        Keystroke("sneak", isSneakPressed),
+        Keystroke("jump", isJumpPressed)
+    };
+
+    const float lerpSpeedValue = std::get<FloatValue>(lerpSpeed);
+    const float lerpT =
+        std::clamp(Latite::getRenderer().getDeltaTime() * 60.f, 0.f, 1.f) * lerpSpeedValue;
 
     for (auto& key : keystrokes) {
         if (ls > 0.01f) {
