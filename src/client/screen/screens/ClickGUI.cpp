@@ -841,7 +841,17 @@ void ClickGUI::onRender(Event&) {
                 // toggle
 
                 if (mod.mod) {
-                    if (mod.mod->shouldHoldToToggle()) {
+                    if (mod.mod->isBlocked()) {
+                        const bool hoveringBlockedModule = this->shouldSelect(toggleRect, cursorPos);
+                        d2d::Color blockedColor = d2d::Color::RGB(0x58, 0x58, 0x58, 42);
+                        dc.fillRoundedRectangle(toggleRect, blockedColor, toggleRect.getHeight() * 0.25f);
+                        dc.drawSingleLineFitted(toggleRect, L"Blocked", { 1.f, 1.f, 1.f, 0.72f },
+                                                Renderer::FontSelection::PrimaryRegular, toggleRect.getHeight() * 0.42f,
+                                                DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+                        if (hoveringBlockedModule) {
+                            setTooltip(L"Unavailable on this game version or restricted on this server.");
+                        }
+                    } else if (mod.mod->shouldHoldToToggle()) {
                         d2d::Color color = d2d::Color::RGB(0xD9, 0xD9, 0xD9, 30);
 
                         dc.fillRoundedRectangle(toggleRect, color, toggleRect.getHeight() / 4.f);
