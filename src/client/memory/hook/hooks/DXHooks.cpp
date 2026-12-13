@@ -27,7 +27,6 @@ namespace {
                 } else {
                     renderer.init(chain);
                 }
-
             }
         }
 
