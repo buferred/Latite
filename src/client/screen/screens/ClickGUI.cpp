@@ -218,10 +218,10 @@ void ClickGUI::onRender(Event&) {
     }
     calcAnim = std::lerp(calcAnim, isActive() ? 1.f : 0.f, Latite::getRenderer().getDeltaTime() * 0.2f);
 
-    d2d::Color outline = d2d::Color::RGB(0, 0, 0);
-    outline.a = 0.28f;
-    d2d::Color rcColor = d2d::Color::RGB(0x7, 0x7, 0x7);
-    rcColor.a = 0.75f;
+    d2d::Color outline = d2d::Color::RGB(0x73, 0x86, 0xC2);
+    outline.a = 0.34f;
+    d2d::Color rcColor = d2d::Color::RGB(0x0B, 0x10, 0x1B);
+    rcColor.a = 0.94f;
     rect.round();
 
     if (!isActive()) return;
@@ -239,7 +239,14 @@ void ClickGUI::onRender(Event&) {
 
     // Menu Rect
     dc.fillRoundedRectangle(rect, rcColor, 19.f * adaptedScale);
-    dc.drawRoundedRectangle(rect, outline, 19.f * adaptedScale, 4.f * adaptedScale, DrawUtil::OutlinePosition::Outside);
+    dc.drawRoundedRectangle(rect, outline, 19.f * adaptedScale, 1.35f * adaptedScale,
+                            DrawUtil::OutlinePosition::Outside);
+
+    // A restrained accent rail gives the menu a clearer visual anchor without adding
+    // extra per-frame effects or allocating additional render targets.
+    d2d::Rect accentRail { rect.left + 24.f * adaptedScale, rect.top + 4.f * adaptedScale,
+                           rect.right - 24.f * adaptedScale, rect.top + 6.f * adaptedScale };
+    dc.fillRoundedRectangle(accentRail, accentColor.asAlpha(0.9f), 1.f * adaptedScale);
 
     float offX = 0.01689f * rect.getWidth();
     float offY = 0.03191f * rect.getHeight();
@@ -369,7 +376,7 @@ void ClickGUI::onRender(Event&) {
         float searchRound = searchHeight * 0.416f;
 
         searchRect = d2d::rectFromStart(rect, offX, logoRect.bottom + gapY, searchWidth, searchHeight, rtl);
-        auto searchCol = d2d::Color::RGB(0x70, 0x70, 0x70).asAlpha(0.28f);
+        auto searchCol = d2d::Color::RGB(0x24, 0x2D, 0x43).asAlpha(0.76f);
 
         if (shouldSelect(searchRect, cursorPos)) {
             cursor = Cursor::IBeam;
@@ -791,10 +798,30 @@ void ClickGUI::onRender(Event&) {
                     dc.ctx->PushAxisAlignedClip(clipRect.get(), D2D1_ANTIALIAS_MODE_ALIASED);
                 }
 
-                dc.fillRoundedRectangle(modRectActual, d2d::Color::RGB(0x44, 0x44, 0x44).asAlpha(0.22f),
-                                        .22f * modHeight);
-                dc.drawRoundedRectangle(modRectActual, accentColor.asAlpha(1.f * mod.lerpToggle), .22f * modHeight, 1.f,
+                const bool cardEnabled = mod.mod && mod.mod->isEnabled();
+                const float cardHover = std::clamp(mod.lerpHover, 0.f, 1.f);
+                const d2d::Color cardFill =
+                    cardEnabled ? accentColor.asAlpha(0.15f + 0.05f * cardHover)
+                                : d2d::Color::RGB(0x18, 0x20, 0x31).asAlpha(0.96f);
+                const d2d::Color cardBorder =
+                    cardEnabled ? accentColor.asAlpha(0.92f)
+                                : d2d::Color::RGB(0x63, 0x75, 0x9E).asAlpha(0.22f + 0.28f * cardHover);
+                dc.fillRoundedRectangle(modRectActual, cardFill, .22f * modHeight);
+                dc.drawRoundedRectangle(modRectActual, cardBorder, .22f * modHeight, 1.f,
                                         DrawUtil::OutlinePosition::Inside);
+
+                if (cardEnabled) {
+                    const float railWidth = std::max(2.f, 2.5f * adaptedScale);
+                    RectF activeRail = rtl
+                                           ? RectF { modRectActual.right - railWidth, modRectActual.top + 5.f * adaptedScale,
+                                                     modRectActual.right - 0.5f * adaptedScale,
+                                                     modRectActual.bottom - 5.f * adaptedScale }
+                                           : RectF { modRectActual.left + 0.5f * adaptedScale,
+                                                     modRectActual.top + 5.f * adaptedScale,
+                                                     modRectActual.left + railWidth,
+                                                     modRectActual.bottom - 5.f * adaptedScale };
+                    dc.fillRoundedRectangle(activeRail, accentColor.asAlpha(0.9f), railWidth * 0.5f);
+                }
                 ;
                 if (renderExtended) {
                     dc.ctx->DrawBitmap(auxiliaryBitmap.Get());
