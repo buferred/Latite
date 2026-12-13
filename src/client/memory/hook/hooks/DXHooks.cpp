@@ -39,6 +39,63 @@ namespace {
     }
 }
 
+    HRESULT SwapChainPresentImpl(IDXGISwapChain* chain, UINT syncInterval, UINT flags) {
+        auto& renderer = Latite::getRenderer();
+        bool isGameSwapChain = false;
+        if (Latite::get().isEjectReadyForRenderThread()) {
+            auto lock = renderer.lock();
+            Latite::get().completeEjectFromRenderThread();
+        } else if (!Latite::get().isEjectQueued() && !renderer.isResizeInProgress()) {
+            auto lock = renderer.lock();
+            if (!renderer.isResizeInProgress()) {
+                if (renderer.hasInitialized()) {
+                    renderer.render();
+                } else {
+                    renderer.init(chain);
+                }
+
+                isGameSwapChain = renderer.isGameSwapChain(chain);
+            }
+        }
+
+        using PresentFunction = HRESULT(__stdcall*)(IDXGISwapChain*, UINT, UINT);
+        auto originalPresent = PresentHook ? PresentHook->oFunc<PresentFunction>() : nullptr;
+        if (!originalPresent) return DXGI_ERROR_INVALID_CALL;
+
+        if (!isForceDisableVSync || !isGameSwapChain || (flags & DXGI_PRESENT_TEST) != 0) {
+            return originalPresent(chain, syncInterval, flags);
+        }
+
+        UINT presentFlags = flags & ~TearingPresentFlag;
+        if (canPresentWithTearing(chain, flags)) {
+            presentFlags |= TearingPresentFlag;
+        }
+
+        HRESULT result = originalPresent(chain, 0, presentFlags);
+        if (result != DXGI_ERROR_INVALID_CALL || (syncInterval == 0 && presentFlags == flags)) {
+            return result;
+        }
+
+        if ((presentFlags & TearingPresentFlag) != 0) {
+            presentFlags &= ~TearingPresentFlag;
+            result = originalPresent(chain, 0, presentFlags);
+            if (result != DXGI_ERROR_INVALID_CALL) return result;
+        }
+
+        return originalPresent(chain, syncInterval, flags);
+    }
+
+    struct SwapChainPresentContext {
+        IDXGISwapChain* chain;
+        UINT syncInterval;
+        UINT flags;
+    };
+
+    std::uintptr_t __cdecl SwapChainPresentSehThunk(void* rawContext) {
+        auto* call = static_cast<SwapChainPresentContext*>(rawContext);
+        return static_cast<std::uint32_t>(SwapChainPresentImpl(call->chain, call->syncInterval, call->flags));
+    }
+
 void DXHooks::CheckForceDisableVSync() {
     isForceDisableVSync = Latite::get().shouldForceDisableVSync();
 }
@@ -76,54 +133,14 @@ HRESULT WINAPI DXHooks::CreateSwapChainForHWNDHook(IDXGIFactory2* factory, IUnkn
 }
 
 HRESULT __stdcall DXHooks::SwapChain_Present(IDXGISwapChain* chain, UINT SyncInterval, UINT Flags) {
-    auto& renderer = Latite::getRenderer();
-    bool isGameSwapChain = false;
-    if (Latite::get().isEjectReadyForRenderThread()) {
-        auto lock = renderer.lock();
-        Latite::get().completeEjectFromRenderThread();
-    } else if (!Latite::get().isEjectQueued() && !renderer.isResizeInProgress()) {
-        auto lock = renderer.lock();
-        if (!renderer.isResizeInProgress()) {
-            if (renderer.hasInitialized()) {
-                renderer.render();
-            } else {
-                renderer.init(chain);
-            }
-
-            isGameSwapChain = renderer.isGameSwapChain(chain);
-        }
-    }
-
-    // static bool hasKilled = false;
-    // if (!hasKilled) {
-    //	ComPtr<ID3D12Device> d3d12Device;
-    //	chain->GetDevice(IID_PPV_ARGS(&d3d12Device));
-    //	if (d3d12Device) ((ID3D12Device5*)d3d12Device.Get())->RemoveDevice(); // kill dx
-    //	hasKilled = true;
-    // }
-
-    auto originalPresent = PresentHook->oFunc<decltype(&SwapChain_Present)>();
-    if (!isForceDisableVSync || !isGameSwapChain || (Flags & DXGI_PRESENT_TEST) != 0) {
-        return originalPresent(chain, SyncInterval, Flags);
-    }
-
-    UINT presentFlags = Flags & ~TearingPresentFlag;
-    if (canPresentWithTearing(chain, Flags)) {
-        presentFlags |= TearingPresentFlag;
-    }
-
-    HRESULT result = originalPresent(chain, 0, presentFlags);
-    if (result != DXGI_ERROR_INVALID_CALL || (SyncInterval == 0 && presentFlags == Flags)) {
-        return result;
-    }
-
-    if ((presentFlags & TearingPresentFlag) != 0) {
-        presentFlags &= ~TearingPresentFlag;
-        result = originalPresent(chain, 0, presentFlags);
-        if (result != DXGI_ERROR_INVALID_CALL) return result;
-    }
-
-    return originalPresent(chain, SyncInterval, Flags);
+    SwapChainPresentContext call { chain, SyncInterval, Flags };
+#ifdef LATITE_CRASH_REPORTING
+    const auto result = DebugExceptionHandler::RunWithSehGuard(
+        SwapChainPresentSehThunk, &call, "Caught SEH exception in IDXGISwapChain::Present hook");
+    return static_cast<HRESULT>(static_cast<std::uint32_t>(result));
+#else
+    return SwapChainPresentImpl(chain, SyncInterval, Flags);
+#endif
 }
 
 HRESULT __stdcall DXHooks::SwapChain_ResizeBuffers(IDXGISwapChain* chain, UINT BufferCount, UINT Width, UINT Height,
