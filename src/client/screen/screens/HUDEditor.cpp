@@ -318,21 +318,32 @@ void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx) {
     const Vec2 screenSize =
         ctx ? guiData->screenSize
             : Vec2(Latite::getRenderer().getScreenSize().width, Latite::getRenderer().getScreenSize().height);
-    if (!lastScreenSize) {
+    const auto isValidScreenSize = [](Vec2 const& size) {
+        return std::isfinite(size.x) && std::isfinite(size.y) && size.x > 0.f && size.y > 0.f;
+    };
+
+    // During device/swap-chain creation and world transitions Direct2D can temporarily report
+    // a 0x0 pixel size. Never cache that size or divide by it when scaling stored HUD positions.
+    if (!isValidScreenSize(screenSize)) return;
+
+    if (!lastScreenSize || !isValidScreenSize(*lastScreenSize)) {
         lastScreenSize = screenSize;
     } else if (*lastScreenSize != screenSize) {
         Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
-            if (mod->isHud()) {
-                HUDModule* rMod = reinterpret_cast<HUDModule*>(mod.get());
-                Vec2 oPos = rMod->getRect().getPos();
-                Vec2 oPercent = oPos / *lastScreenSize;
-                Vec2 new_ { screenSize.x * oPercent.x, screenSize.y * oPercent.y };
+            if (!mod->isHud()) return;
+
+            HUDModule* rMod = reinterpret_cast<HUDModule*>(mod.get());
+            Vec2 oPos = rMod->getRect().getPos();
+            if (!std::isfinite(oPos.x) || !std::isfinite(oPos.y)) return;
+
+            Vec2 oPercent = oPos / *lastScreenSize;
+            Vec2 new_ { screenSize.x * oPercent.x, screenSize.y * oPercent.y };
+            if (std::isfinite(new_.x) && std::isfinite(new_.y)) {
                 rMod->setPos(new_);
             }
         });
+        lastScreenSize = screenSize;
     }
-
-    lastScreenSize = screenSize;
 
     Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
         // Text modules are safe on Direct2D and must not disappear merely because the
@@ -673,6 +684,8 @@ void HUDEditor::doSnapping(Vec2 const&) {
 }
 
 void HUDEditor::keepModulesInBounds(Vec2 const& ss) {
+    if (!std::isfinite(ss.x) || !std::isfinite(ss.y) || ss.x <= 0.f || ss.y <= 0.f) return;
+
     Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
         if (mod->isEnabled() && mod->isHud()) {
             HUDModule* rMod = static_cast<HUDModule*>(mod.get());
