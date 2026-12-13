@@ -219,39 +219,43 @@ BOOL __stdcall GenericHooks::hkLoadLibraryW(LPCWSTR lib) {
 }
 
 void __fastcall GenericHooks::LocalPlayer_applyTurnDelta(void* obj, Vec2& rot) {
+    if (!TurnDeltaHook) return;
+
+    float sensitivity = 1.f;
+    SensitivityEvent sensitivityEvent { sensitivity };
+    Eventing::get().dispatch(sensitivityEvent);
+    rot.x *= sensitivity;
+    rot.y *= sensitivity;
+
     TurnDeltaEvent turnEvent { rot };
     Eventing::get().dispatch(turnEvent);
 
-    float oSens = 1.f;
-    SensitivityEvent sensEv { oSens };
-    Eventing::get().dispatch(sensEv);
+    CinematicCameraEvent cinematicEvent { false };
+    Eventing::get().dispatch(cinematicEvent);
 
-    rot.x *= oSens;
-    rot.y *= oSens;
+    static Vec2 lerpRot {};
+    static auto lastTime = std::chrono::steady_clock::now();
+    const auto now = std::chrono::steady_clock::now();
 
-    CinematicCameraEvent ev { false };
-    Eventing::get().dispatch(ev);
-
-    float intensity = 60.f;
-    static std::chrono::time_point lastTime = std::chrono::system_clock::now();
-    std::chrono::time_point curTime = std::chrono::system_clock::now();
-
-    auto diff = curTime - lastTime;
-    lastTime = curTime;
-    float mult = (float)(std::chrono::duration<double, std::milli>(diff).count() / 13.f); // 60ish FPS
-    float integ = intensity / mult;
-
-    static Vec2 lerpRot = { 0, 0 };
-    if (ev.getValue()) {
-        TurnDeltaHook->oFunc<decltype(&LocalPlayer_applyTurnDelta)>()(obj, lerpRot);
-        Vec2 extract = rot / (Vec2(integ, integ));
-        Vec2 integExtract = lerpRot / (Vec2(integ, integ));
-        lerpRot = lerpRot - (integExtract);
-        lerpRot = lerpRot + (extract);
+    // Freelook consumes the full delta and leaves zero for the actor. Reset cinematic
+    // interpolation in that case, rather than replaying an old non-zero lerp into the head.
+    if (!cinematicEvent.getValue() || (std::abs(rot.x) < 0.000001f && std::abs(rot.y) < 0.000001f)) {
+        lerpRot = {};
+        lastTime = now;
+        TurnDeltaHook->oFunc<decltype(&LocalPlayer_applyTurnDelta)>()(obj, rot);
         return;
     }
-    lerpRot = { 0, 0 };
-    TurnDeltaHook->oFunc<decltype(&LocalPlayer_applyTurnDelta)>()(obj, rot);
+
+    const float elapsedMs = std::chrono::duration<float, std::milli>(now - lastTime).count();
+    lastTime = now;
+    const float frameScale = std::clamp(elapsedMs / 13.f, 0.05f, 4.f);
+    const float integration = 60.f / frameScale;
+
+    TurnDeltaHook->oFunc<decltype(&LocalPlayer_applyTurnDelta)>()(obj, lerpRot);
+
+    const Vec2 extracted = rot / Vec2(integration, integration);
+    const Vec2 integrated = lerpRot / Vec2(integration, integration);
+    lerpRot = lerpRot - integrated + extracted;
 }
 
 void GenericHooks::ClientInputUpdateSystemInternal_tickUpdateClientInput(uintptr_t** a1, void* a2, uintptr_t* a3,
@@ -390,27 +394,37 @@ SDK::GuiMessage& GenericHooks::hkAddMessage(void* obj, SDK::GuiMessage& msg) {
     std::string& str = msg.message;
 
     ChatMessageEvent ev { str };
-    if (Eventing::get().dispatch(ev)) {
-        return *(SDK::ClientInstance::get()->getGuiData()->messages.end() - 1);
+    const bool cancelled = Eventing::get().dispatch(ev);
+    // The 1.26.70 GuiMessageVector return-reference semantics are not validated. Preserve
+    // the game's insertion on this build instead of returning messages.end() - 1 when empty.
+    if (cancelled && Latite::get().gameVersion != "1.26.70" && SDK::ClientInstance::get() &&
+        SDK::ClientInstance::get()->getGuiData()) {
+        auto& messages = SDK::ClientInstance::get()->getGuiData()->messages;
+        if (!messages.empty()) return messages.back();
     }
 
-    return AddMessageHook->oFunc<decltype(&hkAddMessage)>()(obj, msg);
+    auto original = AddMessageHook ? AddMessageHook->oFunc<decltype(&hkAddMessage)>() : nullptr;
+    return original ? original(obj, msg) : msg;
 }
 
 void GenericHooks::hkUpdatePlayer(SDK::CameraComponent* obj, void* a, void* b) {
+    if (!obj || !UpdatePlayerHook) return;
+
     UpdatePlayerCameraEvent ev {};
     Eventing::get().dispatch(ev);
 
-    auto oAngles = util::QuaternionToRot(obj->lookAngles);
-    auto origAngles = obj->lookAngles;
+    auto original = UpdatePlayerHook->oFunc<decltype(&hkUpdatePlayer)>();
+    if (!original) return;
 
-    if (ev.getNewRot()) {
-        obj->lookAngles = util::RotToQuaternion(*ev.getNewRot());
-        UpdatePlayerHook->oFunc<decltype(&hkUpdatePlayer)>()(obj, a, b);
-        obj->lookAngles = origAngles;
+    if (auto viewAngles = ev.getNewRot()) {
+        const Vec4 originalAngles = obj->lookAngles;
+        obj->lookAngles = util::RotToQuaternion(*viewAngles);
+        original(obj, a, b);
+        obj->lookAngles = originalAngles;
         return;
     }
-    UpdatePlayerHook->oFunc<decltype(&hkUpdatePlayer)>()(obj, a, b);
+
+    original(obj, a, b);
 }
 
 void GenericHooks::hkOnUri(void* obj, void* pUri) {
@@ -495,9 +509,15 @@ GenericHooks::GenericHooks()
     TurnDeltaHook = addHook(Signatures::LocalPlayer_applyTurnDelta.result, LocalPlayer_applyTurnDelta,
                             "LocalPlayer::applyTurnDelta");
 
-    ClientInputUpdateSystem_tickBaseInputHook =
-        addHook(Signatures::ClientInputUpdateSystemInternal_tickUpdateClientInput.result,
-                ClientInputUpdateSystemInternal_tickUpdateClientInput, "ClientInputUpdateSystem::tickBaseInput");
+    if (Latite::get().gameVersion == "1.26.70") {
+        // The carried-over 18-argument input-system ABI is not verified for Bedrock 1.26.70.3.
+        // Leave vanilla movement untouched; modules using BeforeMove/AfterMove are blocked below.
+        Logger::Warn("Client input event hook disabled: 1.26.70.3 input-update ABI is unverified.");
+    } else {
+        ClientInputUpdateSystem_tickBaseInputHook =
+            addHook(Signatures::ClientInputUpdateSystemInternal_tickUpdateClientInput.result,
+                    ClientInputUpdateSystemInternal_tickUpdateClientInput, "ClientInputUpdateSystem::tickBaseInput");
+    }
 
     // ViewBobHook = addHook(Signatures::CameraViewBob.result, CameraViewBob, "`anonymous namespace'::_bobMovement");
     if (Latite::get().gameVersion == "1.26.70") {
