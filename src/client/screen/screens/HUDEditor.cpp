@@ -160,7 +160,7 @@ void HUDEditor::onRenderLayer(Event& evGeneric) {
     const bool mcRenderer = Latite::get().useMinecraftRenderer();
 
     if (rootControl->name == "debug_screen") {
-        if (isActive() || SDK::ClientInstance::get()->minecraftGame->isCursorGrabbed()) {
+        if (isActive() || cursorGrabbed) {
             Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
                 if (mod->isHud() && mod->isEnabled() && reinterpret_cast<HUDModule*>(mod.get())->isActive() &&
                     Latite::getRenderer().getDeviceContext()) {
