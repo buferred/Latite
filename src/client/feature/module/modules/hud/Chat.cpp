@@ -1,186 +1,181 @@
 #include "pch.h"
 #include "Chat.h"
+
+#include <algorithm>
+#include <cmath>
+
 #include <mc/common/client/gui/ScreenView.h>
 #include <mc/common/client/gui/controls/VisualTree.h>
 #include <mc/common/client/gui/controls/UIControl.h>
 
 Chat::Chat()
-    : HUDModule("Chat", L"Custom Chat", L"A custom chat, replacing the vanilla chat.", HUD) {
-    listen<ChatMessageEvent>((EventListenerFunc)&Chat::onText);
-    // listen<LatiteClientMessageEvent>((EventListenerFunc)&Chat::onLatiteMessage);
-    // listen<RenderLayerEvent>((EventListenerFunc)&Chat::onRenderLayer, true);
+    : HUDModule("Chat", L"Chat", L"A movable custom chat overlay.", HUD) {
+    listen<ChatMessageEvent>(static_cast<EventListenerFunc>(&Chat::onText));
+    listen<RenderLayerEvent>(static_cast<EventListenerFunc>(&Chat::onRenderLayer), true, 10);
 
-    anchorData.addEntry(EnumEntry { anchor_auto, L"Auto" });
-    anchorData.addEntry(EnumEntry { anchor_top, L"Top" });
-    anchorData.addEntry(EnumEntry { anchor_bottom, L"Bottom" });
-
-    setEnabled(true);
-    // std::get<SnapValue>(snappingX).doSnapping = true;
-    // std::get<SnapValue>(snappingX).type = SnapValue::Type::Normal;
-    // std::get<SnapValue>(snappingX).position = SnapValue::Left;
-    // std::get<SnapValue>(snappingX).index = 0;
-    //
-    // std::get<SnapValue>(snappingY).doSnapping = true;
-    // std::get<SnapValue>(snappingY).type = SnapValue::Type::Normal;
-    // std::get<SnapValue>(snappingX).position = SnapValue::Left;
-    // std::get<SnapValue>(snappingY).index = 2;
-
-    addSliderSetting("chatWidth", L"Chat Width", L"", chatWidth, FloatValue(100.f), FloatValue(1000.f),
+    addSliderSetting("chatWidth", L"Chat Width", L"", chatWidth, FloatValue(160.f), FloatValue(900.f),
                      FloatValue(10.f));
-    addSetting("backgroundColor", L"Background Color", L"The color of the background", backgroundColor);
-    addSetting("textColor", L"Text Color", L"The color of the text", textColor);
-    addSetting("antiSpam", L"Anti Spam", L"Prevent spam messages in chat.", antiSpam);
-    addSliderSetting("animSpeed", L"Animation Time", L"The speed of the animation", animationSpeed, FloatValue(0.f),
-                     FloatValue(5.f), FloatValue(0.1f));
-    addSliderSetting("messageDuration", L"Message Duration", L"The duration of the message, excluding the animation",
-                     messageDuration, FloatValue(1.f), FloatValue(15.f), FloatValue(0.5f));
-    addEnumSetting("anchor", L"Anchor", L"How the chat window will be anchored", anchorData);
+    addSetting("backgroundColor", L"Background Color", L"Background behind chat messages.", backgroundColor);
+    addSetting("textColor", L"Text Color", L"Chat message text color.", textColor);
+    addSetting("antiSpam", L"Anti Spam", L"Combine repeated messages into a single counter.", antiSpam);
+    addSliderSetting("animSpeed", L"Fade Time", L"Message fade-in and fade-out duration.", animationSpeed,
+                     FloatValue(0.f), FloatValue(2.f), FloatValue(0.05f));
+    addSliderSetting("messageDuration", L"Message Duration", L"How long each message stays visible.", messageDuration,
+                     FloatValue(1.f), FloatValue(60.f), FloatValue(1.f));
+    addSliderSetting("textSize", L"Text Size", L"Chat message font size.", textSize, FloatValue(10.f),
+                     FloatValue(32.f), FloatValue(1.f));
 
-    showPreview = false;
+    // Keep vanilla chat insertion untouched. Its visual panel is hidden only while this
+    // module is active, and restored using its original position when disabled.
+    setEnabled(true);
+    showPreview = true;
 }
 
-void Chat::render(DrawUtil& ctx, bool isDefault, bool inEditor) {
-    d2d::Color bgCol = std::get<ColorValue>(backgroundColor).getMainColor();
-    d2d::Color fgCol = std::get<ColorValue>(textColor).getMainColor();
+void Chat::render(DrawUtil& ctx, bool, bool inEditor) {
+    const float windowWidth = std::clamp(std::get<FloatValue>(chatWidth).value, 160.f, 900.f);
+    const float fontSize = std::clamp(std::get<FloatValue>(textSize).value, 10.f, 32.f);
+    const float rowHeight = std::max(fontSize * 1.45f, 22.f);
+    const float windowHeight = rowHeight * static_cast<float>(maxVisibleMessages);
 
-    float windowWidth = std::get<FloatValue>(chatWidth);
-    float windowHeight = messageHeight * maxMessages;
-    auto tm = std::chrono::system_clock::now();
+    const auto duration = std::chrono::milliseconds(static_cast<int64_t>(
+        std::clamp(std::get<FloatValue>(messageDuration).value, 1.f, 60.f) * 1000.f));
+    const auto fadeDuration = std::chrono::milliseconds(static_cast<int64_t>(
+        std::clamp(std::get<FloatValue>(animationSpeed).value, 0.f, 2.f) * 1000.f));
+    const auto now = std::chrono::system_clock::now();
 
-    auto messageDuration =
-        std::chrono::milliseconds(static_cast<int64_t>(std::get<FloatValue>(this->messageDuration).value * 1000));
-    auto messageAnimDuration =
-        std::chrono::milliseconds(static_cast<int64_t>(std::get<FloatValue>(this->animationSpeed).value * 1000));
+    const auto background = std::get<ColorValue>(backgroundColor).getMainColor();
+    const auto foreground = std::get<ColorValue>(textColor).getMainColor();
+    const float maxTextWidth = std::max(1.f, windowWidth - 12.f);
 
-    for (auto& msg : messages) {
-        if (tm - msg.timeCreated >= (messageDuration + messageAnimDuration)) {
-            messages.pop_back();
-        }
+    std::lock_guard lock(messagesMutex);
+
+    // Newest messages are stored first, so expired entries can only be removed from the back.
+    while (!messages.empty() && now - messages.back().timeCreated >= duration + fadeDuration) {
+        messages.pop_back();
     }
 
-    float y = windowHeight;
-    for (size_t i = 0; i < std::min(messages.size(), static_cast<size_t>(maxMessages)); i++) {
-        auto& msg = messages[i];
+    auto drawLine = [&](std::wstring text, float alpha, std::size_t duplicateCount, float y) {
+        if (duplicateCount > 1) {
+            text += L" [" + std::to_wstring(duplicateCount) + L"]";
+        }
 
-        auto textWrap = [](DrawUtil& util, std::wstring txt, float tSize, float width) -> std::wstring {
-            std::wstring ret = txt;
-            std::wstring work = ret;
-
-            size_t retIndex = 1;
-            for (size_t i = retIndex; i < work.size(); i++) {
-                float size = util.getTextSize(work.substr(0, i), Renderer::FontSelection::PrimaryRegular, tSize).x;
-                if (size > width) {
-                    ret.insert(ret.begin() + (retIndex - 1), L'\n');
-                    i = 1;
-                    work = ret.substr(retIndex);
-                }
-                retIndex++;
+        // Keep entries to one measured line so long server messages cannot make the hitbox
+        // and layout fluctuate unpredictably between renderer backends.
+        if (ctx.getTextSize(text, Renderer::FontSelection::PrimaryRegular, fontSize).x > maxTextWidth) {
+            const std::wstring ellipsis = L"...";
+            while (!text.empty() &&
+                   ctx.getTextSize(text + ellipsis, Renderer::FontSelection::PrimaryRegular, fontSize).x >
+                       maxTextWidth) {
+                text.pop_back();
             }
-
-            return ret;
-        };
-
-        auto sineCurve = [](float x) {
-            return sin(x * 0.5f * pi_f);
-        };
-
-        if (tm - msg.timeCreated > messageDuration) {
-            msg.animation = sineCurve(std::min(
-                1.f, (messageAnimDuration.count() / (float)std::chrono::duration_cast<std::chrono::milliseconds>(
-                                                        tm - msg.timeCreated - messageDuration)
-                                                        .count()) -
-                         1.f));
-        } else if (tm - msg.timeCreated < messageAnimDuration && msg.duplicate < 2) {
-            msg.animation =
-                sineCurve((float)std::chrono::duration_cast<std::chrono::milliseconds>(tm - msg.timeCreated).count() /
-                          std::chrono::duration_cast<std::chrono::milliseconds>(messageAnimDuration).count());
-        } else {
-            msg.animation = 1.f;
+            text += ellipsis;
         }
 
-        std::string content = msg.content;
-        if (msg.duplicate > 1) {
-            content += " \xC2\xA7\x37[" + std::to_string(msg.duplicate) + "]";
+        const d2d::Rect rowRect { 0.f, y, windowWidth, y + rowHeight };
+        const d2d::Rect textRect { 6.f, y + 2.f, windowWidth - 6.f, y + rowHeight - 2.f };
+        ctx.fillRectangle(rowRect, background.asAlpha(background.a * alpha));
+        ctx.drawText(textRect, text, foreground.asAlpha(foreground.a * alpha),
+                     Renderer::FontSelection::PrimaryRegular, fontSize, DWRITE_TEXT_ALIGNMENT_LEADING,
+                     DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false);
+    };
+
+    float y = windowHeight - rowHeight;
+    std::size_t rendered = 0;
+    for (const auto& message : messages) {
+        if (rendered >= maxVisibleMessages) break;
+
+        const auto age = std::chrono::duration_cast<std::chrono::milliseconds>(now - message.timeCreated);
+        float alpha = 1.f;
+        if (fadeDuration.count() > 0) {
+            if (age < fadeDuration) {
+                alpha = std::clamp(static_cast<float>(age.count()) / static_cast<float>(fadeDuration.count()), 0.f, 1.f);
+            } else if (age > duration) {
+                const auto remaining = duration + fadeDuration - age;
+                alpha = std::clamp(static_cast<float>(remaining.count()) / static_cast<float>(fadeDuration.count()),
+                                   0.f, 1.f);
+            }
         }
 
-        std::wstring text = textWrap(ctx, util::StrToWStr(content), textSize, windowWidth);
-        auto tSize = ctx.getTextSize(text, Renderer::FontSelection::PrimaryRegular, textSize);
+        drawLine(util::StrToWStr(message.content), alpha, message.duplicate, y);
+        y -= rowHeight;
+        ++rendered;
+    }
 
-        d2d::Rect tRect = { 0, y - tSize.y, windowWidth, y };
-
-        ctx.fillRectangle(tRect, bgCol.asAlpha(msg.animation * bgCol.a));
-
-        tRect = { (1.f - msg.animation) * -windowWidth, y - tSize.y, windowWidth * (msg.animation), y };
-
-        y -= tSize.y;
-
-        /*we will cache the message in d2d. it's more worth it*/
-        ctx.drawText(tRect, text, fgCol.asAlpha(msg.animation * fgCol.a), Renderer::FontSelection::PrimaryRegular,
-                     textSize, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, true);
+    if (inEditor && rendered == 0) {
+        drawLine(L"Chat preview - send a message to populate", 0.75f, 1, windowHeight - rowHeight);
+        rendered = 1;
     }
 
     rect.right = rect.left + windowWidth;
-    rect.bottom = rect.top + windowHeight;
+    rect.bottom = rect.top + (rendered == 0 ? 1.f : windowHeight);
 }
 
-void Chat::onText(Event& evG) {
-    auto& ev = reinterpret_cast<ChatMessageEvent&>(evG);
-    // auto pkt = ev.getTextPacket();
-
-    // std::string content = pkt->str;
-    // if (pkt->source.textSize > 0) {
-    //	content = "<" + pkt->source.str() + "> " + content;
-    // }
-
-    addMessage(ev.getMessage());
-    ev.setCancelled(true);
-}
-
-void Chat::onLatiteMessage(Event& evG) {
-    auto& ev = reinterpret_cast<LatiteClientMessageEvent&>(evG);
+void Chat::onText(Event& evGeneric) {
+    auto& ev = reinterpret_cast<ChatMessageEvent&>(evGeneric);
+    // Keep the game-owned chat insertion path intact. The custom overlay only copies messages;
+    // it does not cancel the event or return a potentially invalid GuiMessage reference.
     addMessage(ev.getMessage());
 }
 
-void Chat::onRenderLayer(Event& evG) {
-    // TODO: This method is very scuffed. A better method is to actually disable the rendering of the chat or to make
-    // the control invisible.
+void Chat::onRenderLayer(Event& evGeneric) {
+    auto& ev = reinterpret_cast<RenderLayerEvent&>(evGeneric);
+    auto* view = ev.getScreenView();
+    if (!view || !view->visualTree || !view->visualTree->rootControl) return;
 
-    auto& ev = reinterpret_cast<RenderLayerEvent&>(evG);
+    auto* root = view->visualTree->rootControl;
+    if (root->name != "hud_screen") return;
 
-    if (ev.getScreenView()->visualTree->rootControl->name == "hud_screen") {
-        // static bool lastEnabled = false;
-
-        // if (isEnabled() != lastEnabled) {
-        chatStack = ev.getScreenView()->visualTree->rootControl->findFirstDescendantWithName("chat_panel");
-        if (isEnabled()) {
-            if (chatStack->position.x < 20000) {
-                chatStack->position.x += 20000;
-            }
-        } else if (chatStack->position.x > 20000) {
-            chatStack->position.x -= 20000;
-        }
-        chatStack->getDescendants([](std::shared_ptr<SDK::UIControl> control) {
-            control->updatePos();
-        });
-
-        //}
-        chatStack = nullptr;
+    auto* chatPanel = root->findFirstDescendantWithName("chat_panel");
+    if (!chatPanel) {
+        hiddenChatPanel = nullptr;
+        hiddenChatRoot = nullptr;
+        originalChatX = 0.f;
+        vanillaChatHidden = false;
+        return;
     }
+
+    if (chatPanel != hiddenChatPanel || root != hiddenChatRoot) {
+        hiddenChatPanel = chatPanel;
+        hiddenChatRoot = root;
+        originalChatX = chatPanel->position.x;
+        vanillaChatHidden = false;
+    }
+
+    const bool shouldHide = isEnabled();
+    if (shouldHide == vanillaChatHidden) return;
+
+    constexpr float hiddenOffset = 20000.f;
+    chatPanel->position.x = shouldHide ? originalChatX + hiddenOffset : originalChatX;
+    chatPanel->getDescendants([](std::shared_ptr<SDK::UIControl> control) {
+        if (control) control->updatePos();
+    });
+    vanillaChatHidden = shouldHide;
 }
 
 void Chat::addMessage(std::string const& message) {
-    if (std::get<BoolValue>(antiSpam)) {
-        for (size_t i = 0; i < messages.size(); i++) {
-            if (messages[i].content == message) {
-                messages[i].duplicate++;
-                messages[i].timeCreated = std::chrono::system_clock::now();
+    if (message.empty()) return;
 
-                // Put the message in the front of the message list.
-                std::swap(messages[i], messages[0]);
-                return;
-            }
+    // Bound per-message allocation and total stored message count.
+    std::string safeMessage = message.substr(0, 2048);
+    const auto now = std::chrono::system_clock::now();
+
+    std::lock_guard lock(messagesMutex);
+    if (std::get<BoolValue>(antiSpam)) {
+        auto existing = std::find_if(messages.begin(), messages.end(), [&](const ChatMessage& item) {
+            return item.content == safeMessage;
+        });
+        if (existing != messages.end()) {
+            ChatMessage updated = std::move(*existing);
+            messages.erase(existing);
+            ++updated.duplicate;
+            updated.timeCreated = now;
+            messages.push_front(std::move(updated));
+            return;
         }
     }
 
-    messages.emplace(messages.begin(), message);
+    messages.emplace_front(std::move(safeMessage));
+    while (messages.size() > maxStoredMessages) {
+        messages.pop_back();
+    }
 }
