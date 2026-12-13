@@ -190,7 +190,6 @@ void HUDEditor::onRenderLayer(Event& evGeneric) {
                 }
             });
         }
-
     }
 
     // HUD elements belong on the live HUD layer, not debug_screen. The Minecraft renderer
@@ -290,7 +289,10 @@ void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx) {
         if (Eventing::get().dispatch(ev)) return; // if cancelled
     }
 
-    auto guiData = SDK::ClientInstance::get()->getGuiData();
+    auto* client = SDK::ClientInstance::get();
+    auto* guiData = client ? client->getGuiData() : nullptr;
+    if (!client || !guiData) return;
+    const bool cursorGrabbed = client->minecraftGame && client->minecraftGame->isCursorGrabbed();
 
     if (!lastScreenSize) {
         lastScreenSize = guiData->screenSize;
@@ -310,7 +312,7 @@ void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx) {
 
     lastScreenSize = guiData->screenSize;
 
-    if (isActive() || SDK::ClientInstance::get()->minecraftGame->isCursorGrabbed()) {
+    if (isActive() || cursorGrabbed) {
         Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
             const bool moduleUsesMinecraftRenderer =
                 Latite::get().useMinecraftRenderer() || mod->forceMinecraftRenderer();
@@ -319,7 +321,7 @@ void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx) {
             if (mod->isHud() && mod->isEnabled() && reinterpret_cast<HUDModule*>(mod.get())->isActive()) {
                 auto hudModule = static_cast<HUDModule*>(mod.get());
                 renderModule(hudModule, ctx);
-                hudModule->storePos(ctx ? SDK::ClientInstance::get()->getGuiData()->screenSize
+                hudModule->storePos(ctx ? guiData->screenSize
                                         : Vec2(Latite::getRenderer().getScreenSize().width,
                                                Latite::getRenderer().getScreenSize().height));
             }
