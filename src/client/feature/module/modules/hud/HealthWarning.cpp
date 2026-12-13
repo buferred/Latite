@@ -28,10 +28,9 @@ void HealthWarning::onRenderLayer(Event& evG) {
     auto* player = client ? client->getLocalPlayer() : nullptr;
     auto* game = client ? client->minecraftGame : nullptr;
     auto* context = ev.getUIRenderContext();
-    if (!player || !game || !context ||
-        screenView->visualTree->rootControl->name != "hud_screen") {
-        return;
-    }
+    const bool canRender = player && game && context &&
+                           screenView->visualTree->rootControl->name == "hud_screen";
+    if (!canRender) return;
 
     auto* fontRepository = game->getFontRepository();
     auto* font = fontRepository ? fontRepository->getMinecraftFont() : nullptr;
