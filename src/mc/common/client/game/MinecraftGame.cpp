@@ -27,8 +27,8 @@ void SDK::MinecraftGame::capture(MinecraftGame* game) noexcept {
 }
 
 bool SDK::MinecraftGame::isCursorGrabbed() {
-    // IMinecraftGame::getMouseGrabbed(), Minecraft 1.26.70.3 primary vtable slot 0x63.
-    return memory::callVirtual<bool>(this, 0x63);
+    // IMinecraftGame::getMouseGrabbed(), Minecraft 1.26.70 primary vtable slot 0x64.
+    return memory::callVirtual<bool>(this, 0x64);
 }
 
 SDK::FontRepository* SDK::MinecraftGame::getFontRepository() {
