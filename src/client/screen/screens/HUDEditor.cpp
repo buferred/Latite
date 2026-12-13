@@ -108,8 +108,8 @@ void HUDEditor::onRender(Event& ev) {
         renderModules(nullptr);
         keepModulesInBounds(
             Vec2(Latite::getRenderer().getScreenSize().width, Latite::getRenderer().getScreenSize().height));
-    } else {
-        keepModulesInBounds(SDK::ClientInstance::get()->getGuiData()->screenSize);
+    } else if (auto* client = SDK::ClientInstance::get()) {
+        if (auto* guiData = client->getGuiData()) keepModulesInBounds(guiData->screenSize);
     }
 }
 
@@ -156,11 +156,13 @@ void HUDEditor::onRenderLayer(Event& evGeneric) {
 
     auto* rootControl = screenView->visualTree->rootControl;
     auto* client = SDK::ClientInstance::get();
-    const bool cursorGrabbed = client && client->minecraftGame && client->minecraftGame->isCursorGrabbed();
+    // The local-player accessor is verified for 1.26.70; the legacy cursor-grab chain is not.
+    // Use world presence so a false cursor flag cannot suppress the HUD or release hold modules.
+    const bool playerInWorld = client && client->getLocalPlayer();
     const bool mcRenderer = Latite::get().useMinecraftRenderer();
 
     if (rootControl->name == "debug_screen") {
-        if (isActive() || cursorGrabbed) {
+        if (isActive() || playerInWorld) {
             Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
                 if (mod->isHud() && mod->isEnabled() && reinterpret_cast<HUDModule*>(mod.get())->isActive() &&
                     Latite::getRenderer().getDeviceContext()) {
@@ -206,7 +208,7 @@ void HUDEditor::onRenderLayer(Event& evGeneric) {
         }
     }
 
-    if (!cursorGrabbed) {
+    if (!playerInWorld) {
         Latite::getModuleManager().forEach([](std::shared_ptr<Module> mod) {
             if (mod->isEnabled() && mod->shouldHoldToToggle()) {
                 mod->setEnabled(false);
@@ -295,7 +297,7 @@ void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx) {
     auto* client = SDK::ClientInstance::get();
     auto* guiData = client ? client->getGuiData() : nullptr;
     if (!client || !guiData) return;
-    const bool cursorGrabbed = client->minecraftGame && client->minecraftGame->isCursorGrabbed();
+    const bool playerInWorld = client->getLocalPlayer() != nullptr;
 
     if (!lastScreenSize) {
         lastScreenSize = guiData->screenSize;
@@ -315,7 +317,7 @@ void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx) {
 
     lastScreenSize = guiData->screenSize;
 
-    if (isActive() || cursorGrabbed) {
+    if (isActive() || playerInWorld) {
         Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
             const bool moduleUsesMinecraftRenderer =
                 Latite::get().useMinecraftRenderer() || mod->forceMinecraftRenderer();
