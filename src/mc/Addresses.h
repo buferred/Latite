@@ -23,10 +23,13 @@ public:
                                                  },
                                                   "4C 89 3D ? ? ? ? 4D 85 FF"_sig, "Platform_GameCore" };
 
-        inline static SigImpl mouseDevice { [](memory::signature_store& store, uintptr_t) {
-                                               return store.deref(20) - 0x18;
-                                           },
-                                            "C7 05 ? ? ? ? FF FF FF FF 48 8B 0D ? ? ? ? 48 8B 05 ? ? ? ? 48 29 C1 48 C1 E9 02 69 C9 CD CC CC CC 89 4C 24 3C"_sig, "MouseDevice::_instance" };
+        inline static SigImpl mouseDevice {
+            [](memory::signature_store& store, uintptr_t) {
+                return store.deref(20) - 0x18;
+            },
+            "C7 05 ? ? ? ? FF FF FF FF 48 8B 0D ? ? ? ? 48 8B 05 ? ? ? ? 48 29 C1 48 C1 E9 02 69 C9 CD CC CC CC 89 4C 24 3C"_sig,
+            "MouseDevice::_instance"
+        };
 
         inline static SigImpl thirdPersonNametag {
             [](memory::signature_store&, uintptr_t res) {
@@ -114,8 +117,7 @@ public:
         [](memory::signature_store&, uintptr_t res) {
             return res;
         },
-        "48 83 EC ? 48 8B 05 ? ? ? ? 48 31 E0 48 89 44 24 40 48 8D 91"_sig,
-        "ClientInstance::getLocalPlayer"
+        "48 83 EC ? 48 8B 05 ? ? ? ? 48 31 E0 48 89 44 24 40 48 8D 91"_sig, "ClientInstance::getLocalPlayer"
     };
 
     inline static SigImpl MultiPlayerLevel__subTick {
@@ -309,11 +311,13 @@ public:
         "LevelRendererPlayer::renderOutlineSelection"
     };
 
-    inline static SigImpl Dimension_getTimeOfDay { [](memory::signature_store&, uintptr_t res) {
-                                                      return res;
-                                                  },
-                                                   "48 63 C2 48 69 C8 F1 19 76 05 48 89 CA 48 C1 EA 3F 48 C1 F9 29 01 D1 69 C9 C0 5D 00 00 29 C8 F3 0F 2A C0 F3 0F 58 C2"_sig,
-                                                   "Dimension::getTimeOfDay" };
+    inline static SigImpl Dimension_getTimeOfDay {
+        [](memory::signature_store&, uintptr_t res) {
+            return res;
+        },
+        "48 63 C2 48 69 C8 F1 19 76 05 48 89 CA 48 C1 EA 3F 48 C1 F9 29 01 D1 69 C9 C0 5D 00 00 29 C8 F3 0F 2A C0 F3 0F 58 C2"_sig,
+        "Dimension::getTimeOfDay"
+    };
 
     inline static SigImpl Dimension_tick {
         [](memory::signature_store&, uintptr_t res) {
