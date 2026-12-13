@@ -1,52 +1,51 @@
 #pragma once
+
 #include <client/feature/module/HUDModule.h>
-#include <mc/common/client/gui/controls/UIControl.h>
+#include <deque>
+#include <mutex>
+
+namespace SDK {
+    class UIControl;
+}
 
 class Chat : public HUDModule {
 public:
     Chat();
-    virtual ~Chat() {};
+    ~Chat() override = default;
 
     void render(DrawUtil& ctx, bool isDefault, bool inEditor) override;
-    virtual bool forceMinecraftRenderer() override { return true; }
 
 private:
-    void onText(Event&);
-    void onLatiteMessage(Event&);
-    void onRenderLayer(Event&);
-
+    void onText(Event& ev);
+    void onRenderLayer(Event& ev);
     void addMessage(std::string const& message);
 
     struct ChatMessage {
         std::chrono::system_clock::time_point timeCreated;
-        std::string content = "";
-        int duplicate = 1;
-        float animation = 0.f;
+        std::string content;
+        std::size_t duplicate = 1;
 
-        ChatMessage(std::string content)
-            : content(std::move(content)) {
-            timeCreated = std::chrono::system_clock::now();
-        }
+        explicit ChatMessage(std::string text)
+            : timeCreated(std::chrono::system_clock::now())
+            , content(std::move(text)) {}
     };
 
-    std::vector<ChatMessage> messages;
-    int maxMessages = 15;
+    static constexpr std::size_t maxVisibleMessages = 10;
+    static constexpr std::size_t maxStoredMessages = 100;
+
+    std::mutex messagesMutex;
+    std::deque<ChatMessage> messages;
 
     ValueType chatWidth = FloatValue(500.f);
     ValueType backgroundColor = ColorValue(0.f, 0.f, 0.f, 0.5f);
     ValueType textColor = ColorValue(1.f, 1.f, 1.f, 1.f);
     ValueType antiSpam = BoolValue(true);
-    ValueType animations = BoolValue(true);
-    ValueType animationSpeed = FloatValue(1.f);
-    ValueType messageDuration = FloatValue(6.f);
+    ValueType animationSpeed = FloatValue(0.2f);
+    ValueType messageDuration = FloatValue(8.f);
+    ValueType textSize = FloatValue(18.f);
 
-    static constexpr int anchor_auto = 0;
-    static constexpr int anchor_top = 0;
-    static constexpr int anchor_bottom = 1;
-    EnumData anchorData;
-
-    SDK::UIControl* chatStack = nullptr;
-
-    float textSize = 30.f;
-    float messageHeight = textSize;
+    SDK::UIControl* hiddenChatPanel = nullptr;
+    SDK::UIControl* hiddenChatRoot = nullptr;
+    float originalChatX = 0.f;
+    bool vanillaChatHidden = false;
 };
