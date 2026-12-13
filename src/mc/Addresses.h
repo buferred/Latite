@@ -182,11 +182,13 @@ public:
     };
 
     // ref: your GPU ("AMD Radeon RX 5500")
-    inline static SigImpl GpuInfo { [](memory::signature_store& store, uintptr_t) {
-                                       return store.deref(3);
-                                   },
-                                    "48 8D 0D ? ? ? ? 4C 8D 44 24 ? BA ? ? ? ? 41 B9 ? ? ? ? E8 ? ? ? ? 48 C7 05"_sig,
-                                    "GpuInfo" };
+    inline static SigImpl GpuInfo {
+        [](memory::signature_store& store, uintptr_t) {
+            return store.deref(3);
+        },
+        "48 8D 0D ? ? ? ? 4C 8D 44 24 ? BA ? ? ? ? 41 B9 ? ? ? ? E8 ? ? ? ? 48 C7 05"_sig,
+        "GpuInfo"
+    };
 
 
     inline static SigImpl LocalPlayer_applyTurnDelta {
