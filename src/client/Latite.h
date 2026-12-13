@@ -121,10 +121,6 @@ public:
 
     [[nodiscard]] ColorValue getAccentColor() { return std::get<ColorValue>(accentColor); }
 
-    [[nodiscard]] bool shouldForceDX11() { return std::get<BoolValue>(useDX11); }
-
-    [[nodiscard]] bool shouldForceDisableVSync() { return std::get<BoolValue>(forceDisableVSync); }
-
     [[nodiscard]] bool shoulBlurHUD() { return std::get<BoolValue>(hudBlur); }
 
     [[nodiscard]] struct ID2D1BitmapBrush1* getHUDBlurBrush() { return hudBlurBrush.Get(); }
@@ -179,9 +175,6 @@ private:
     ValueType hudBlur = BoolValue(false);
     ValueType hudBlurIntensity = FloatValue(10.f);
     ValueType menuBlurEnabled = BoolValue(true);
-    // TODO: add disabled settings, for people who already only support dx11, gray it out
-    ValueType useDX11 = BoolValue(false);
-    ValueType forceDisableVSync = BoolValue(false);
     ValueType menuBlur = FloatValue(20.f);
     ValueType accentColor = ColorValue(static_cast<float>(0x32) / 255.f, static_cast<float>(0x39) / 255.f,
                                        static_cast<float>(0x76) / 255.f);
