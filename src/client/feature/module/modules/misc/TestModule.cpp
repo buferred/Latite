@@ -44,6 +44,7 @@ void TestModule::render(DrawUtil& ctx, bool isDefault, bool inEditor) {
 
     {
         auto dc = Latite::getRenderer().getDeviceContext();
+        if (!dc) return;
 
         ComPtr<ID2D1GradientStopCollection> gradientStopCollection;
 
@@ -52,7 +53,7 @@ void TestModule::render(DrawUtil& ctx, bool isDefault, bool inEditor) {
         D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES prop {};
         auto ss = Latite::getRenderer().getScreenSize();
 
-        shift += SDK::ClientInstance::get()->minecraft->timer->alpha * 0.005f;
+        shift += Latite::getRenderer().getDeltaTime() * 0.005f;
 
         static int color = 0;
 
