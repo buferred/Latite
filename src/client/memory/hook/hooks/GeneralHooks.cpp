@@ -42,14 +42,23 @@ namespace {
 }
 
 void GenericHooks::MultiPlayerLevel__subTick(SDK::Level* level) {
+    static std::atomic<bool> firstTick { true };
+    const bool traceThisTick = firstTick.exchange(false, std::memory_order_acq_rel);
+    if (traceThisTick) Logger::Info("[WorldHook] First MultiPlayerLevel::_subTick entered.");
+
     TickEvent ev(level);
     Latite::getEventing().dispatch(ev);
+    if (traceThisTick) Logger::Info("[WorldHook] First TickEvent dispatch completed.");
+
     Latite::getClientMessageQueue().doPrint(100);
+    if (traceThisTick) Logger::Info("[WorldHook] First client message flush completed.");
 
     PluginManager::Event sEv { L"world-tick", {}, false };
     Latite::getPluginManager().dispatchEvent(sEv);
+    if (traceThisTick) Logger::Info("[WorldHook] First world-tick script dispatch completed.");
 
     MultiPlayerLevel__subTickHook->oFunc<decltype(&MultiPlayerLevel__subTick)>()(level);
+    if (traceThisTick) Logger::Info("[WorldHook] First vanilla world tick completed.");
 }
 
 void* GenericHooks::ChatScreenController_sendChatMessage(void* controller, std::string& message) {
