@@ -87,6 +87,7 @@ namespace {
 }
 
 ClickGUI::ClickGUI() {
+    this->key = Latite::get().getMenuKey();
     Latite::get().addTextBox(&this->searchTextBox);
 
     Eventing::get().listen<RenderOverlayEvent>(this, (EventListenerFunc)&ClickGUI::onRender, 1, true);
