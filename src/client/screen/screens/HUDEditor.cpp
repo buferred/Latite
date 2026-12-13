@@ -34,6 +34,14 @@ void HUDEditor::onRender(Event& ev) {
         return;
     }
 
+    auto& overlayEvent = static_cast<RenderOverlayEvent&>(ev);
+    if (!overlayEvent.getDeviceContext() || !Latite::getRenderer().hasInitialized()) return;
+
+    static std::atomic<bool> loggedD2DOverlay { false };
+    if (!loggedD2DOverlay.exchange(true, std::memory_order_acq_rel)) {
+        Logger::Info("[HUDRender] Direct2D overlay callback reached.");
+    }
+
     D2DUtil dc;
     bool mcRenderer = Latite::get().useMinecraftRenderer();
 
@@ -104,12 +112,17 @@ void HUDEditor::onRender(Event& ev) {
 
     if (isActive()) doDragging();
     doSnapping(dragOffset);
-    if (!mcRenderer) {
-        renderModules(nullptr);
+    // Text HUD modules stay on Direct2D even when Minecraft rendering is enabled.
+    // This avoids relying on the Bedrock UI tree for basic modules such as FPS/CPS/Clock.
+    renderModules(nullptr);
+
+    if (mcRenderer) {
+        if (auto* client = SDK::ClientInstance::get()) {
+            if (auto* guiData = client->getGuiData()) keepModulesInBounds(guiData->screenSize);
+        }
+    } else {
         keepModulesInBounds(
             Vec2(Latite::getRenderer().getScreenSize().width, Latite::getRenderer().getScreenSize().height));
-    } else if (auto* client = SDK::ClientInstance::get()) {
-        if (auto* guiData = client->getGuiData()) keepModulesInBounds(guiData->screenSize);
     }
 }
 
@@ -161,7 +174,13 @@ void HUDEditor::onRenderLayer(Event& evGeneric) {
     const bool playerInWorld = client && client->getLocalPlayer();
     const bool mcRenderer = Latite::get().useMinecraftRenderer();
 
-    if (rootControl->name == "debug_screen") {
+    static std::atomic<bool> loggedHudScreen { false };
+    if (rootControl->name == "hud_screen" &&
+        !loggedHudScreen.exchange(true, std::memory_order_acq_rel)) {
+        Logger::Info("[HUDRender] Bedrock hud_screen callback reached.");
+    }
+
+    if (rootControl->name == "hud_screen") {
         if (isActive() || playerInWorld) {
             Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
                 if (mod->isHud() && mod->isEnabled() && reinterpret_cast<HUDModule*>(mod.get())->isActive() &&
@@ -194,10 +213,9 @@ void HUDEditor::onRenderLayer(Event& evGeneric) {
         }
     }
 
-    // Latite's HUD render hook is intentionally attached to debug_screen. Bedrock invokes
-    // ScreenView::setupAndRender for this compositor layer; hud_screen is the game's own HUD
-    // tree and drawing here puts Latite behind/under the wrong render pass.
-    if (rootControl->name == "debug_screen") {
+    // TabList and the native Bedrock HUD are rendered in hud_screen. Draw Minecraft-backed
+    // modules in that same pass rather than in debug_screen (the debug text overlay).
+    if (rootControl->name == "hud_screen") {
         if (ev.getUIRenderContext() && Latite::get().getFont()) {
             MCDrawUtil dc { ev.getUIRenderContext(), Latite::get().getFont() };
             dc.setImmediate(false);
@@ -297,8 +315,6 @@ void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx) {
     auto* client = SDK::ClientInstance::get();
     auto* guiData = client ? client->getGuiData() : nullptr;
     if (!client || !guiData) return;
-    const bool playerInWorld = client->getLocalPlayer() != nullptr;
-
     if (!lastScreenSize) {
         lastScreenSize = guiData->screenSize;
     } else {
@@ -317,21 +333,22 @@ void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx) {
 
     lastScreenSize = guiData->screenSize;
 
-    if (isActive() || playerInWorld) {
-        Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
-            const bool moduleUsesMinecraftRenderer =
-                Latite::get().useMinecraftRenderer() || mod->forceMinecraftRenderer();
-            if ((ctx != nullptr) != moduleUsesMinecraftRenderer) return;
+    Latite::getModuleManager().forEach([&](std::shared_ptr<Module> mod) {
+        // Text modules are safe on Direct2D and must not disappear merely because the
+        // global Minecraft-renderer option is enabled. Non-text modules retain the
+        // Minecraft path when requested, and per-module forceMinecraftRenderer still wins.
+        const bool moduleUsesMinecraftRenderer =
+            mod->forceMinecraftRenderer() || (Latite::get().useMinecraftRenderer() && !mod->isTextual());
+        if ((ctx != nullptr) != moduleUsesMinecraftRenderer) return;
 
-            if (mod->isHud() && mod->isEnabled() && reinterpret_cast<HUDModule*>(mod.get())->isActive()) {
-                auto hudModule = static_cast<HUDModule*>(mod.get());
-                renderModule(hudModule, ctx);
-                hudModule->storePos(ctx ? guiData->screenSize
-                                        : Vec2(Latite::getRenderer().getScreenSize().width,
-                                               Latite::getRenderer().getScreenSize().height));
-            }
-        });
-    }
+        if (mod->isHud() && mod->isEnabled() && reinterpret_cast<HUDModule*>(mod.get())->isActive()) {
+            auto hudModule = static_cast<HUDModule*>(mod.get());
+            renderModule(hudModule, ctx);
+            hudModule->storePos(ctx ? guiData->screenSize
+                                    : Vec2(Latite::getRenderer().getScreenSize().width,
+                                           Latite::getRenderer().getScreenSize().height));
+        }
+    });
 }
 
 void HUDEditor::renderModule(HUDModule* mod, SDK::MinecraftUIRenderContext* ctx) {
