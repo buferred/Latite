@@ -13,7 +13,7 @@ public:
 
 private:
     ValueType alwaysShow = BoolValue(false);
-    SDK::UIControl* hudPlayer;
+    SDK::UIControl* hudPlayer = nullptr;
 
     Vec2 newPos = {};
     Vec2 newSize = {};
