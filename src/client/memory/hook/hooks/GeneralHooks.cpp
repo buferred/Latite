@@ -87,10 +87,9 @@ LRESULT GenericHooks::MainWindow__windowProcCallback(HWND hwnd, UINT msg, WPARAM
                                                      LPARAM lParam) { // Name from China
     if (msg == WM_SETCURSOR) {
         std::optional<std::reference_wrapper<Screen>> activeScreen = Latite::get().getScreenManager().getActiveScreen();
-        SDK::GameCore* gameCore = SDK::GameCore::get();
-        constexpr uintptr_t mouseGrabbedOffset = 0x398; // AppPlatform_GameCore::mMouseCapture.
-        const bool gameMouseGrabbed =
-            gameCore && *reinterpret_cast<uint8_t*>(reinterpret_cast<uintptr_t>(gameCore) + mouseGrabbedOffset);
+        // 1.26.70: the AppPlatform mouse-capture offset (0x398) was reached through the removed Platform_GameCore
+        // chain and has not been re-verified, so it is not read.
+        const bool gameMouseGrabbed = false;
 
         if (!activeScreen && gameMouseGrabbed) {
             SetCursor(nullptr);

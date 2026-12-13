@@ -84,17 +84,17 @@ namespace {
     }
 
     void centerCursorInGameWindow() {
-        auto* gameCore = SDK::GameCore::get();
-        if (!gameCore || !gameCore->hwnd) return;
+        const HWND gameWindow = SDK::GameCore::getWindow();
+        if (!gameWindow) return;
 
         RECT clientRect {};
-        if (!GetClientRect(gameCore->hwnd, &clientRect)) return;
+        if (!GetClientRect(gameWindow, &clientRect)) return;
 
         POINT center {
             (clientRect.left + clientRect.right) / 2,
             (clientRect.top + clientRect.bottom) / 2,
         };
-        if (!ClientToScreen(gameCore->hwnd, &center)) return;
+        if (!ClientToScreen(gameWindow, &center)) return;
 
         SetCursorPos(center.x, center.y);
     }
@@ -262,6 +262,7 @@ DWORD __stdcall startThreadImpl(HINSTANCE dll) {
         MVSIG(AppPlatformGDK_releaseMouse),
         MVSIG(Misc::Platform_GameCore),
         MVSIG(Misc::mouseDevice),
+        MVSIG(ClientInstance_getLocalPlayer),
     };
 
     new (configMgrBuf) ConfigManager();
@@ -309,6 +310,9 @@ DWORD __stdcall startThreadImpl(HINSTANCE dll) {
     new (hooks) LatiteHooks();
 
     new (keyboardBuf) Keyboard();
+
+    // The ClientInstance is captured by a hook now (the old Platform_GameCore pointer chain is gone in 1.26.70).
+    MinecraftGameHooks::enableCaptureHooks();
 
     Logger::Info("Waiting for game to load..");
 
@@ -482,7 +486,7 @@ int Latite::getSelectedLanguage() {
 }
 
 void Latite::queueEject() noexcept {
-    SetWindowTextW(SDK::GameCore::get()->hwnd, L"Minecraft");
+    if (const HWND gameWindow = SDK::GameCore::getWindow()) SetWindowTextW(gameWindow, L"Minecraft");
     if (this->shouldEject.exchange(true, std::memory_order_acq_rel)) {
         return;
     }
@@ -553,6 +557,7 @@ void Latite::initialize(HINSTANCE hInst) {
 
     Logger::Info("Initialized Hooks");
     getHooks().enable();
+    MinecraftGameHooks::setDispatchEnabled(true);
     Logger::Info("Enabled Hooks");
 
     // doesn't work, maybe it's stored somewhere else too
@@ -576,7 +581,7 @@ void Latite::threadsafeInit() {
     auto ws = util::StrToWStr("Latite Client " + vstr);
 #endif
 
-    SetWindowTextW(SDK::GameCore::get()->hwnd, ws.c_str());
+    if (const HWND gameWindow = SDK::GameCore::getWindow()) SetWindowTextW(gameWindow, ws.c_str());
     Latite::getPluginManager().loadPrerunScripts();
     Logger::Info("Loaded startup scripts");
 
@@ -958,7 +963,9 @@ void Latite::onUpdate(Event& evGeneric) {
         lastDX11 = std::get<BoolValue>(useDX11);
     }
 
-    rgbHue += SDK::ClientInstance::get()->minecraft->timer->alpha * 0.005f * std::get<FloatValue>(rgbSpeed);
+    if (auto* ci = SDK::ClientInstance::get(); ci && ci->minecraft && ci->minecraft->timer) {
+        rgbHue += ci->minecraft->timer->alpha * 0.005f * std::get<FloatValue>(rgbSpeed);
+    }
     if (rgbHue > 1.f) {
         rgbHue = 0.f;
     }

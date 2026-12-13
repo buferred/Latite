@@ -2,12 +2,17 @@
 #include "mc/Util.h"
 #include "mc/common/utility/NonOwnerPointer.h"
 #include "util/LMath.h"
+#include <atomic>
 
 namespace SDK {
     class ClientInstance {
     public:
-        CLASS_FIELD(class MinecraftGame*, minecraftGame, 0x1C8);
-        CLASS_FIELD(class Minecraft*, minecraft, 0x1D0);
+        // 1.26.70: the old +0x1C8 / +0x1D0 slots are not trustworthy. minecraftGame comes from the captured
+        // MinecraftGame::_update this-pointer and minecraft is rejected if it aliases the game object.
+        __declspec(property(get = __get_minecraftGame)) class MinecraftGame* minecraftGame;
+        class MinecraftGame* __get_minecraftGame();
+        __declspec(property(get = __get_minecraft)) class Minecraft* minecraft;
+        class Minecraft* __get_minecraft();
         CLASS_FIELD(class LevelRenderer*, levelRenderer, 0x1E0);
         CLASS_FIELD(class PacketSender*, packetSender, 0x1F0);
         CLASS_FIELD(class ClientInputHandler*, inputHandler, 0x200);
@@ -25,7 +30,10 @@ namespace SDK {
         void grabCursor();
         void releaseCursor();
 
+        // Called from a hook on a ClientInstance member function: the first this-pointer seen is the instance.
+        static void capture(ClientInstance* instance) noexcept;
+
     private:
-        static ClientInstance* instance;
+        static std::atomic<ClientInstance*> instance;
     };
 }

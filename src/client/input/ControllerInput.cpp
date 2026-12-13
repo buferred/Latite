@@ -231,8 +231,8 @@ struct ControllerInput::Impl {
                 currentButtons |= device.buttons;
             }
 
-            auto* gameCore = SDK::GameCore::get();
-            bool gameFocused = gameCore && GetForegroundWindow() == gameCore->hwnd;
+            const HWND gameWindow = SDK::GameCore::getWindow();
+            bool gameFocused = gameWindow && GetForegroundWindow() == gameWindow;
             if (!gameFocused) {
                 suppressedButtons |= currentButtons;
                 currentButtons = 0;

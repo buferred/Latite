@@ -24,7 +24,10 @@ std::wstringstream ReachDisplay::text(bool isDefault, bool inEditor) {
 }
 
 void ReachDisplay::onAttack(Event& evG) {
-    auto level = SDK::ClientInstance::get()->minecraft->getLevel();
+    auto* reachClientInstance = SDK::ClientInstance::get();
+    auto* reachMinecraft = reachClientInstance ? reachClientInstance->minecraft : nullptr;
+    auto level = reachMinecraft ? reachMinecraft->getLevel() : nullptr;
+    if (!level) return;
     auto hitResult = level->getHitResult(); // the exact point the player hit
 
     auto hitPoint = hitResult->hitPos;

@@ -1,25 +1,30 @@
 #include "pch.h"
 #include "ClientInstance.h"
 
-#include "Platform_GameCore.h"
+#include "MinecraftGame.h"
+#include "mc/Addresses.h"
+#include "mc/common/world/Minecraft.h"
 
-SDK::ClientInstance* SDK::ClientInstance::instance = nullptr;
+std::atomic<SDK::ClientInstance*> SDK::ClientInstance::instance { nullptr };
 
 SDK::ClientInstance* SDK::ClientInstance::get() {
-    if (!instance) {
-        const auto platform = Platform_GameCore::get();
-        if (!platform) {
-            return nullptr;
-        }
+    return instance.load(std::memory_order_acquire);
+}
 
-        const auto mcgame = platform->getMinecraftGame();
-        if (!mcgame) {
-            return nullptr;
-        }
+void SDK::ClientInstance::capture(ClientInstance* ci) noexcept {
+    if (!ci) return;
+    ClientInstance* expected = nullptr;
+    instance.compare_exchange_strong(expected, ci, std::memory_order_acq_rel);
+}
 
-        instance = mcgame->getPrimaryClientInstance();
-    }
-    return instance;
+SDK::MinecraftGame* SDK::ClientInstance::__get_minecraftGame() {
+    return MinecraftGame::get();
+}
+
+SDK::Minecraft* SDK::ClientInstance::__get_minecraft() {
+    auto* mc = hat::member_at<Minecraft*>(this, 0x1D0);
+    if (!mc || static_cast<void*>(mc) == static_cast<void*>(MinecraftGame::get())) return nullptr;
+    return mc;
 }
 
 SDK::BlockSource* SDK::ClientInstance::getRegion() {

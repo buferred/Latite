@@ -8,4 +8,9 @@ class MinecraftGameHooks : public HookGroup {
 
 public:
     MinecraftGameHooks();
+
+    // The ClientInstance / MinecraftGame pointers are captured by hooks, so these two must be live before Latite
+    // finishes loading. They only capture until setDispatchEnabled(true) is called.
+    static void enableCaptureHooks();
+    static void setDispatchEnabled(bool enabled);
 };

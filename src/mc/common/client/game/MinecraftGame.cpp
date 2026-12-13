@@ -13,6 +13,18 @@ namespace {
     static_assert(sizeof(ClientInterface) == 0x20);
 }
 
+namespace {
+    std::atomic<SDK::MinecraftGame*> capturedGame { nullptr };
+}
+
+SDK::MinecraftGame* SDK::MinecraftGame::get() noexcept {
+    return capturedGame.load(std::memory_order_acquire);
+}
+
+void SDK::MinecraftGame::capture(MinecraftGame* game) noexcept {
+    if (game) capturedGame.store(game, std::memory_order_release);
+}
+
 bool SDK::MinecraftGame::isCursorGrabbed() {
     return hat::member_at<bool>(this, 0x1F8);
 }

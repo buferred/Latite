@@ -5,14 +5,25 @@
 #include "client/event/Eventing.h"
 #include "client/script/PluginManager.h"
 #include "client/Latite.h"
+#include "mc/common/client/game/ClientInstance.h"
+#include <atomic>
 
 namespace {
     std::shared_ptr<Hook> onDeviceLostHook;
     std::shared_ptr<Hook> _updateHook;
+    std::shared_ptr<Hook> getLocalPlayerCaptureHook;
+    std::atomic<bool> dispatchEnabled { false };
+
+    void* __fastcall getLocalPlayerCapture(SDK::ClientInstance* instance) {
+        SDK::ClientInstance::capture(instance);
+        return getLocalPlayerCaptureHook->oFunc<decltype(&getLocalPlayerCapture)>()(instance);
+    }
 
     void __fastcall updateImpl(SDK::MinecraftGame* game) {
         BEGIN_ERROR_HANDLER
+        SDK::MinecraftGame::capture(game);
         _updateHook->oFunc<decltype(&updateImpl)>()(game);
+        if (!dispatchEnabled.load(std::memory_order_acquire)) return;
         UpdateEvent ev {};
 
         {
@@ -52,4 +63,16 @@ MinecraftGameHooks::MinecraftGameHooks() {
     onDeviceLostHook =
         addHook(Signatures::MinecraftGame_onDeviceLost.result, onDeviceLost, "MinecraftGame::onDeviceLost");
     _updateHook = addHook(Signatures::MinecraftGame__update.result, _update, "MinecraftGame::_update");
+    getLocalPlayerCaptureHook = addHook(Signatures::ClientInstance_getLocalPlayer.result, getLocalPlayerCapture,
+                                        "ClientInstance::getLocalPlayer");
+}
+
+void MinecraftGameHooks::enableCaptureHooks() {
+    if (_updateHook && Signatures::MinecraftGame__update.result) _updateHook->enable();
+    if (getLocalPlayerCaptureHook && Signatures::ClientInstance_getLocalPlayer.result)
+        getLocalPlayerCaptureHook->enable();
+}
+
+void MinecraftGameHooks::setDispatchEnabled(bool enabled) {
+    dispatchEnabled.store(enabled, std::memory_order_release);
 }

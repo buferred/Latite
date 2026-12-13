@@ -301,7 +301,9 @@ void TabList::onRenderLayer(Event& evG) {
 
     MCDrawUtil dc { ev.getUIRenderContext(), Latite::get().getFont() };
     dc.setImmediate(false);
-    auto lvl = SDK::ClientInstance::get()->minecraft->getLevel();
+    auto* tabClientInstance = SDK::ClientInstance::get();
+    auto* tabMinecraft = tabClientInstance ? tabClientInstance->minecraft : nullptr;
+    auto lvl = tabMinecraft ? tabMinecraft->getLevel() : nullptr;
     if (!lvl || !lvl->getPlayerList()) return;
 
     size_t size = lvl->getPlayerList()->size();

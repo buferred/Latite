@@ -372,7 +372,7 @@ namespace {
     }
 
     void doRequestPermission(JsPlugin* plugin, std::wstring message, JsPlugin::UserPermission permission) {
-        auto gameWindow = SDK::GameCore::get()->hwnd;
+        auto gameWindow = SDK::GameCore::getWindow();
         std::thread([plugin, message = std::move(message), permission, gameWindow] {
             int answer = MessageBoxW(gameWindow, message.c_str(), L"Permission Request",
                                      MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_SETFOREGROUND);

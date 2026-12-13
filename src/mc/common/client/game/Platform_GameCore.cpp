@@ -10,6 +10,7 @@ SDK::GameCore* SDK::Platform_GameCore::getGameCore() {
 }
 
 SDK::Platform_GameCore* SDK::Platform_GameCore::get() {
-    const auto winMain = *reinterpret_cast<void**>(Signatures::Misc::Platform_GameCore.result);
-    return winMain ? hat::member_at<Platform_GameCore*>(winMain, 0x8) : nullptr;
+    // 1.26.70: *(global + 8) is no longer the platform object (it points at read-only vtable data), so following it
+    // crashed on startup. Nothing may rely on this chain until the new layout is found.
+    return nullptr;
 }

@@ -26,11 +26,7 @@ namespace {
     }
 
     HWND getMinecraftWindow() noexcept {
-        if (!Signatures::Misc::Platform_GameCore.result) return nullptr;
-
-        auto appPlatform = SDK::Platform_GameCore::get();
-        auto gameCore = appPlatform ? appPlatform->getGameCore() : nullptr;
-        auto owner = gameCore ? gameCore->hwnd : nullptr;
+        auto owner = SDK::GameCore::getWindow();
         return IsWindow(owner) ? owner : nullptr;
     }
 

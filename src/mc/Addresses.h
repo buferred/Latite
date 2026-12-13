@@ -109,6 +109,15 @@ public:
         "ClientInstance::releaseCursor"
     };
 
+    // vfunc 0xD (1.26.70): only reads the WeakEntityRef at ClientInstance+0x278, hooked to capture the instance.
+    inline static SigImpl ClientInstance_getLocalPlayer {
+        [](memory::signature_store&, uintptr_t res) {
+            return res;
+        },
+        "48 83 EC ? 48 8B 05 ? ? ? ? 48 31 E0 48 89 44 24 40 48 8D 91"_sig,
+        "ClientInstance::getLocalPlayer"
+    };
+
     inline static SigImpl MultiPlayerLevel__subTick {
         [](memory::signature_store&, uintptr_t res) {
             return res;
