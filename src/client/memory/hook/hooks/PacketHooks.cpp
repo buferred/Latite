@@ -253,24 +253,12 @@ void PacketHooks::PacketHandlerDispatcherInstance_handle(void* instance, void* n
                                                                      packet);
 }
 
-PacketHooks::PacketHooks() {
-    // CreatePacketHook = addHook(Signatures::MinecraftPackets_createPacket.result,
-    //     MinecraftPackets_createPacket,
-    //     "MinecraftPackets::createPacket");
-
-    for (size_t i = 1; i < PacketHookArray.size(); i++) {
-        auto pkt = SDK::MinecraftPackets::createPacket(
-            static_cast<SDK::PacketID>(static_cast<std::underlying_type_t<SDK::PacketID>>(i)));
-        if (pkt) {
-            auto vft = *pkt->handler;
-            auto const vtableSlot = reinterpret_cast<uintptr_t>(vft + 1);
-            auto [hookIt, inserted] = PacketHooksByVtableSlot.try_emplace(vtableSlot);
-            if (inserted) {
-                hookIt->second = addTableSwapHook(vtableSlot, &PacketHandlerDispatcherInstance_handle, "Packet Hook");
-            }
-            PacketHookArray[i] = hookIt->second;
-        }
-    }
+PacketHooks::PacketHooks()
+    : HookGroup("Packet") {
+    // Packet::handler layout and handler vtable slots are not verified for Bedrock 1.26.70.3.
+    // Installing these table-swap hooks causes the network receive path to enter an ABI we cannot validate.
+    // Keep vanilla packet dispatch untouched until the current packet-handler layout is confirmed.
+    Logger::Warn("Packet event hooks disabled: Bedrock 1.26.70.3 packet-handler ABI is not verified.");
 }
 
 bool PacketHooks::initPacketSender(SDK::PacketSender* sender) {
