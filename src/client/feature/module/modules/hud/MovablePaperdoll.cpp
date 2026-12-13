@@ -20,42 +20,45 @@ void MovablePaperdoll::render(DrawUtil& ctx, bool, bool) {
 
 void MovablePaperdoll::onRenderLayer(Event& evG) {
     auto& ev = reinterpret_cast<RenderLayerEvent&>(evG);
-    auto lp = SDK::ClientInstance::get()->getLocalPlayer();
-
-    if (!lp) {
-        this->hudPlayer = nullptr;
+    auto* view = ev.getScreenView();
+    if (!view || !view->visualTree || !view->visualTree->rootControl) {
+        hudPlayer = nullptr;
         return;
     }
 
-    if (this->isActive() && this->isEnabled()) {
-        if (ev.getScreenView()->visualTree->rootControl->name == "hud_screen") {
-            this->hudPlayer = ev.getScreenView()->visualTree->rootControl->findFirstDescendantWithName("hud_player");
+    auto* root = view->visualTree->rootControl;
+    if (root->name != "hud_screen") {
+        hudPlayer = nullptr;
+        return;
+    }
 
-            auto lp = SDK::ClientInstance::get()->getLocalPlayer();
-            if (!lp) return;
+    auto* client = SDK::ClientInstance::get();
+    auto* player = client ? client->getLocalPlayer() : nullptr;
+    auto* guiData = client ? client->getGuiData() : nullptr;
+    if (!player || !guiData || guiData->guiScale <= 0.f) {
+        hudPlayer = nullptr;
+        return;
+    }
 
-            float guiScale = SDK::ClientInstance::get()->getGuiData()->guiScale;
+    if (!isActive() || !isEnabled()) return;
 
-            if (hudPlayer) {
-                hudPlayer->position = { rect.left / guiScale, rect.top / guiScale };
+    hudPlayer = root->findFirstDescendantWithName("hud_player");
+    if (!hudPlayer) {
+        rect.right = rect.left + 15.f * guiData->guiScale;
+        rect.bottom = rect.top + 30.f * guiData->guiScale;
+        return;
+    }
 
-                hudPlayer->bounds = { getScale() * 15.f, getScale() * 15.f };
+    hudPlayer->position = { rect.left / guiData->guiScale, rect.top / guiData->guiScale };
+    hudPlayer->bounds = { getScale() * 15.f, getScale() * 15.f };
+    rect.right = rect.left + 15.f * guiData->guiScale;
+    rect.bottom = rect.top + 30.f * guiData->guiScale;
 
-                this->rect.right = rect.left + 15.f * guiScale;
-                this->rect.bottom = rect.top + 30.f * guiScale;
-
-                if (std::get<BoolValue>(alwaysShow)) {
-                    auto comp = (SDK::CustomRenderComponent*)hudPlayer->uiComponents[4];
-                    if (auto rnd = comp->rend) {
-                        if (rnd) {
-                            rnd->timeToClose = 1.f;
-                        }
-                    }
-                }
-            } else {
-                this->rect.right = rect.left + 15.f * guiScale;
-                this->rect.bottom = rect.top + 30.f * guiScale;
-            }
+    if (std::get<BoolValue>(alwaysShow) && hudPlayer->uiComponents.size() > 4) {
+        auto* component = hudPlayer->uiComponents[4];
+        if (component) {
+            auto* customRender = static_cast<SDK::CustomRenderComponent*>(component);
+            if (customRender->rend) customRender->rend->timeToClose = 1.f;
         }
     }
 }
