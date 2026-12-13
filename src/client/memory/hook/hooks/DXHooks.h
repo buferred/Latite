@@ -15,7 +15,8 @@ private:
                                                        UINT Height, DXGI_FORMAT NewFormat, UINT SwapChainFlags,
                                                        const UINT* pCreationNodeMask, IUnknown* const* ppPresentQueue);
     static HRESULT __stdcall CommandQueue_ExecuteCommandLists(
-        ID3D12CommandQueue* queue, UINT NumCommandLists, ID3D12CommandList* const* ppCommandLists);
+                                                              ID3D12CommandQueue* queue, UINT NumCommandLists,
+                                                              ID3D12CommandList* const* ppCommandLists);
 
 
 public:
