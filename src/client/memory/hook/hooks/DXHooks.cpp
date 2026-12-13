@@ -242,7 +242,6 @@ HRESULT WINAPI DXHooks::CreateSwapChainForHWNDHook(IDXGIFactory2* factory, IUnkn
         CreateSwapChainSehThunk, &call, "Caught SEH exception in IDXGIFactory2::CreateSwapChainForHwnd hook");
     return static_cast<HRESULT>(static_cast<std::uint32_t>(result));
 #else
-    CreateSwapChainContext call { factory, device, hwnd, desc, pFullscreenDesc, output, swapChain };
     return CreateSwapChainImpl(&call);
 #endif
 }
