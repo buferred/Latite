@@ -6,6 +6,7 @@
 #include "client/event/events/ClickEvent.h"
 #include "client/event/events/RenderOverlayEvent.h"
 #include "client/event/events/UpdateEvent.h"
+#include "mc/common/client/game/MouseDevice.h"
 
 Screen::Screen() {
     /*
@@ -87,7 +88,7 @@ void Screen::onRenderOverlay(Event& ev) {
         auto now = std::chrono::system_clock::now();
         if (now - lastTooltipChange >= 500ms) {
             D2DUtil dc;
-            Vec2& mousePos = SDK::ClientInstance::get()->cursorPos;
+            Vec2 mousePos = SDK::MouseDevice::getCursorPosition();
             d2d::Rect textRect =
                 dc.getTextRect(this->tooltip.value(), Renderer::FontSelection::PrimaryRegular, 15.f, 8.f);
             textRect.setPos(mousePos);
