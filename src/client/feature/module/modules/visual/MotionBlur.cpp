@@ -51,11 +51,8 @@ void MotionBlur::onRenderOverlay(Event& genericEv) {
     if (!this->isEnabled()) {
         return;
     }
-    if (SDK::ClientInstance* clientInstance = SDK::ClientInstance::get();
-        !clientInstance || !clientInstance->minecraft || !clientInstance->minecraft->getLevel() ||
-        !clientInstance->getLocalPlayer()) {
-        return;
-    }
+    auto* clientInstance = SDK::ClientInstance::get();
+    if (!clientInstance || !clientInstance->getLocalPlayer()) return;
 
     bool currentModeIsPixelAverage = std::get<BoolValue>(usePixelAverage);
     if (currentModeIsPixelAverage != m_lastModeWasPixelAverage) {
