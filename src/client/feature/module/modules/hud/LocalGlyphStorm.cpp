@@ -7,9 +7,6 @@ LocalGlyphStorm::LocalGlyphStorm()
                  L"Sends no chat messages or network packets.",
                  HUD, 620.f) {
     textSizeS = FloatValue(18.f);
-    prefix = TextValue(L"");
-    suffix = TextValue(L"");
-
 }
 
 std::wstringstream LocalGlyphStorm::text(bool, bool) {
