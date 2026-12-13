@@ -18,17 +18,17 @@ void __fastcall ScreenViewHooks::setupAndRender(SDK::ScreenView* view, void* ctx
     RenderLayerEvent ev { view, reinterpret_cast<SDK::MinecraftUIRenderContext*>(ctx) };
     Eventing::get().dispatch(ev);
 
-    if (view->visualTree->rootControl->name == "debug_screen") {
+    if (view && view->visualTree && view->visualTree->rootControl &&
+        view->visualTree->rootControl->name == "debug_screen") {
         PluginManager::Event ev { L"render2d", {}, false };
         Latite::getPluginManager().dispatchEvent(ev);
     }
 
     static bool hasInitPacketSender = false;
     if (!hasInitPacketSender) {
-        if (SDK::ClientInstance::get()->getLocalPlayer()) {
-            Latite::getHooks().get<PacketHooks>().initPacketSender(
-                SDK::ClientInstance::get()->getLocalPlayer()->packetSender);
-            hasInitPacketSender = true;
+        if (auto* clientInstance = SDK::ClientInstance::get()) {
+            hasInitPacketSender =
+                Latite::getHooks().get<PacketHooks>().initPacketSender(clientInstance->packetSender);
         }
     }
 
