@@ -122,9 +122,8 @@ void Keystrokes::render(DrawUtil& dc, bool, bool inEditor) {
         Keystroke("jump", isJumpPressed)
     };
 
-    const float lerpSpeedValue = std::get<FloatValue>(lerpSpeed);
-    const float lerpT =
-        std::clamp(Latite::getRenderer().getDeltaTime() * 60.f, 0.f, 1.f) * lerpSpeedValue;
+    const float ls = std::get<FloatValue>(lerpSpeed);
+    const float lerpT = std::clamp(Latite::getRenderer().getDeltaTime() * 60.f, 0.f, 1.f) * ls;
 
     for (auto& key : keystrokes) {
         if (ls > 0.01f) {
