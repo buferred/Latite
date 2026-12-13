@@ -41,8 +41,8 @@ namespace {
         static bool hasInitPacketSender = false;
         if (!hasInitPacketSender) {
             if (auto* clientInstance = SDK::ClientInstance::get()) {
-                hasInitPacketSender = Latite::getHooks().get<PacketHooks>().initPacketSender(
-                    clientInstance->packetSender);
+                auto& packetHooks = Latite::getHooks().get<PacketHooks>();
+                hasInitPacketSender = packetHooks.initPacketSender(clientInstance->packetSender);
             }
         }
 
