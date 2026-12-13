@@ -326,7 +326,7 @@ void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx) {
                 HUDModule* rMod = reinterpret_cast<HUDModule*>(mod.get());
                 Vec2 oPos = rMod->getRect().getPos();
                 Vec2 oPercent = oPos / *lastScreenSize;
-                Vec2 new_ = screenSize * oPercent;
+                Vec2 new_ { screenSize.x * oPercent.x, screenSize.y * oPercent.y };
                 rMod->setPos(new_);
             }
         });
