@@ -12,6 +12,7 @@
 #include "mc/common/world/actor/player/PlayerListEntry.h"
 #include "mc/common/world/actor/player/SerializedSkinRef.h"
 #include "mc/common/world/level/Level.h"
+#include "mc/common/client/game/MouseDevice.h"
 #include "util/DrawContext.h"
 
 #include <Shellapi.h>
@@ -397,12 +398,11 @@ void SkinStealerScreen::onRender(Event&) {
 
     if (rowsDirty || getPlayerListSignature() != playerListSignature) rebuildRows();
 
-    SDK::ClientInstance* client = SDK::ClientInstance::get();
-    if (!client) return;
+    if (!SDK::ClientInstance::get()) return;
 
     D2DUtil dc;
     D2D1_SIZE_F screenSize = Latite::getRenderer().getScreenSize();
-    Vec2 cursorPos = client->cursorPos;
+    Vec2 cursorPos = SDK::MouseDevice::getCursorPosition();
     d2d::Color accent = d2d::Color(Latite::get().getAccentColor().getMainColor());
 
     updateScrollbarDrag(cursorPos);
@@ -594,10 +594,9 @@ void SkinStealerScreen::onClick(Event& evGeneric) {
 
     if (clickType != ClickEvent::ClickType::Left) return;
 
-    SDK::ClientInstance* client = SDK::ClientInstance::get();
-    if (!client) return;
+    if (!SDK::ClientInstance::get()) return;
 
-    Vec2 cursorPos = client->cursorPos;
+    Vec2 cursorPos = SDK::MouseDevice::getCursorPosition();
     mouseButtons[0] = ev.isDown();
     if (!ev.isDown()) {
         draggingScrollbar = false;
