@@ -21,18 +21,30 @@ void HUDModule::afterLoadConfig() {
 }
 
 void HUDModule::loadStoredPosition() {
-    auto ss = SDK::ClientInstance::get()->getGuiData()->screenSize;
+    auto* client = SDK::ClientInstance::get();
+    auto* guiData = client ? client->getGuiData() : nullptr;
+    if (!guiData || guiData->screenSize.x <= 0.f || guiData->screenSize.y <= 0.f) {
+        storedPositionPending = true;
+        return;
+    }
+
+    auto ss = guiData->screenSize;
     auto& sp = std::get<Vec2Value>(this->storedPos);
     setPos({ sp.x * ss.x, sp.y * ss.y });
+    storedPositionPending = false;
 }
 
 void HUDModule::storePos(Vec2 const& ss) {
+    if (ss.x <= 0.f || ss.y <= 0.f) return;
     auto& vec = std::get<Vec2Value>(storedPos);
     vec.x = rect.left / ss.x;
     vec.y = rect.top / ss.y;
 }
 
 d2d::Rect HUDModule::getRect() {
+    if (storedPositionPending) {
+        loadStoredPosition();
+    }
     return { rect.left, rect.top, rect.left + ((rect.getWidth()) * getScale()),
              rect.top + ((rect.getHeight()) * getScale()) };
 }
