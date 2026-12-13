@@ -41,8 +41,10 @@ void Hitboxes::onRenderLevel(RenderLevelEvent& event) {
 
     if (!localPlayer || !level || !levelRenderer || !screenContext) return;
 
-    auto* material = std::get<BoolValue>(transparent) ? SDK::MaterialPtr::getSelectionOverlayMaterial()
-                                                       : SDK::MaterialPtr::getSelectionBoxMaterial();
+    auto* material = SDK::MaterialPtr::getSelectionOverlayMaterial();
+    if (!std::get<BoolValue>(transparent)) {
+        material = SDK::MaterialPtr::getSelectionBoxMaterial();
+    }
     MCDrawUtil3D dc { levelRenderer, screenContext, material };
 
     const auto boxColorValue = std::get<ColorValue>(boxColor).getMainColor();
@@ -61,8 +63,8 @@ void Hitboxes::onRenderLevel(RenderLevelEvent& event) {
         const Vec3 position = actor->getPos();
         AABB bounds = actor->getBoundingBox();
         const float eyeOffset = position.y - bounds.lower.y;
-        const Vec3 rebasePosition =
-            position.operator-({ 0.f, eyeOffset, 0.f }).operator+({ 0.f, (bounds.higher.y - bounds.lower.y) / 2.f, 0.f });
+        const Vec3 rebasePosition { position.x, position.y - eyeOffset + (bounds.higher.y - bounds.lower.y) / 2.f,
+                                    position.z };
         bounds.rebase(rebasePosition);
 
         dc.drawBox(bounds, boxColorValue);
@@ -74,9 +76,11 @@ void Hitboxes::onRenderLevel(RenderLevelEvent& event) {
         }
 
         if (showEyes) {
-            dc.drawQuad(Vec3(bounds.lower.x, eyeLineY, bounds.lower.z), Vec3(bounds.higher.x, eyeLineY, bounds.lower.z),
-                        Vec3(bounds.higher.x, eyeLineY, bounds.higher.z), Vec3(bounds.lower.x, eyeLineY, bounds.higher.z),
-                        eyeColorValue);
+            const Vec3 topLeft { bounds.lower.x, eyeLineY, bounds.lower.z };
+            const Vec3 topRight { bounds.higher.x, eyeLineY, bounds.lower.z };
+            const Vec3 bottomRight { bounds.higher.x, eyeLineY, bounds.higher.z };
+            const Vec3 bottomLeft { bounds.lower.x, eyeLineY, bounds.higher.z };
+            dc.drawQuad(topLeft, topRight, bottomRight, bottomLeft, eyeColorValue);
         }
 
         if (showLookingDirection) {
