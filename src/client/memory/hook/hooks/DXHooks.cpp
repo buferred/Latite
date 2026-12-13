@@ -8,40 +8,14 @@ namespace {
                                                       const DXGI_SWAP_CHAIN_FULLSCREEN_DESC*, IDXGIOutput*,
                                                       IDXGISwapChain1**);
 
-    bool tearingSupported = false;
-    bool isForceDisableVSync = false;
     std::shared_ptr<Hook> PresentHook;
     std::shared_ptr<Hook> ResizeBuffersHook;
     std::shared_ptr<Hook> ResizeBuffers3Hook;
     std::shared_ptr<Hook> ExecuteCommandListsHook;
     CreateSwapChainForHWND_t origCreateSwapChain = nullptr;
 
-    constexpr UINT TearingPresentFlag = static_cast<UINT>(DXGI_PRESENT_ALLOW_TEARING);
-
-    bool isFlipModel(DXGI_SWAP_EFFECT swapEffect) {
-        return swapEffect == DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL || swapEffect == DXGI_SWAP_EFFECT_FLIP_DISCARD;
-    }
-
-    bool canPresentWithTearing(IDXGISwapChain* chain, UINT existingPresentFlags) {
-        if (!tearingSupported || !chain) return false;
-
-        // Minecraft normally presents with either no flags or DXGI_PRESENT_RESTART. Avoid combining tearing with
-        // unrelated presentation modes; support for those combinations varies between DXGI implementations.
-        if ((existingPresentFlags & ~TearingPresentFlag) != 0) return false;
-
-        DXGI_SWAP_CHAIN_DESC desc {};
-        if (FAILED(chain->GetDesc(&desc)) || (desc.Flags & DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING) == 0 ||
-            !isFlipModel(desc.SwapEffect)) {
-            return false;
-        }
-
-        BOOL isFullscreen = FALSE;
-        return SUCCEEDED(chain->GetFullscreenState(&isFullscreen, nullptr)) && !isFullscreen;
-    }
-
     HRESULT SwapChainPresentImpl(IDXGISwapChain* chain, UINT syncInterval, UINT flags) {
         auto& renderer = Latite::getRenderer();
-        bool isGameSwapChain = false;
         if (Latite::get().isEjectReadyForRenderThread()) {
             auto lock = renderer.lock();
             Latite::get().completeEjectFromRenderThread();
@@ -54,7 +28,6 @@ namespace {
                     renderer.init(chain);
                 }
 
-                isGameSwapChain = renderer.isGameSwapChain(chain);
             }
         }
 
@@ -62,26 +35,7 @@ namespace {
         auto originalPresent = PresentHook ? PresentHook->oFunc<PresentFunction>() : nullptr;
         if (!originalPresent) return DXGI_ERROR_INVALID_CALL;
 
-        if (!isForceDisableVSync || !isGameSwapChain || (flags & DXGI_PRESENT_TEST) != 0) {
-            return originalPresent(chain, syncInterval, flags);
-        }
-
-        UINT presentFlags = flags & ~TearingPresentFlag;
-        if (canPresentWithTearing(chain, flags)) {
-            presentFlags |= TearingPresentFlag;
-        }
-
-        HRESULT result = originalPresent(chain, 0, presentFlags);
-        if (result != DXGI_ERROR_INVALID_CALL || (syncInterval == 0 && presentFlags == flags)) {
-            return result;
-        }
-
-        if ((presentFlags & TearingPresentFlag) != 0) {
-            presentFlags &= ~TearingPresentFlag;
-            result = originalPresent(chain, 0, presentFlags);
-            if (result != DXGI_ERROR_INVALID_CALL) return result;
-        }
-
+        // Preserve Minecraft's own sync interval and presentation flags; Latite no longer overrides VSync.
         return originalPresent(chain, syncInterval, flags);
     }
 
@@ -213,25 +167,6 @@ namespace {
     }
 }
 
-void DXHooks::CheckForceDisableVSync() {
-    isForceDisableVSync = Latite::get().shouldForceDisableVSync();
-}
-
-void DXHooks::CheckTearingSupport() {
-    tearingSupported = false;
-
-    ComPtr<IDXGIFactory4> factory4;
-    if (FAILED(CreateDXGIFactory1(IID_PPV_ARGS(&factory4)))) return;
-
-    ComPtr<IDXGIFactory5> factory5;
-    if (FAILED(factory4.As(&factory5))) return;
-
-    BOOL allowTearing = FALSE;
-    tearingSupported = SUCCEEDED(factory5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &allowTearing,
-                                                               sizeof(allowTearing))) &&
-                       allowTearing;
-}
-
 HRESULT WINAPI DXHooks::CreateSwapChainForHWNDHook(IDXGIFactory2* factory, IUnknown* device, HWND hwnd,
                                                    const DXGI_SWAP_CHAIN_DESC1* desc,
                                                    const DXGI_SWAP_CHAIN_FULLSCREEN_DESC* pFullscreenDesc,
@@ -311,9 +246,6 @@ DXHooks::DXHooks()
     ComPtr<ID3D12Device> device12;
     ComPtr<ID3D11DeviceContext> dctx;
     ComPtr<ID3D12CommandQueue> cqueue;
-
-    DXHooks::CheckForceDisableVSync();
-    DXHooks::CheckTearingSupport();
 
     ThrowIfFailed(CreateDXGIFactory(IID_PPV_ARGS(&factory)));
     ThrowIfFailed(factory->EnumAdapters(0, adapter.GetAddressOf()));
