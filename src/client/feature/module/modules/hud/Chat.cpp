@@ -43,8 +43,8 @@ void Chat::render(DrawUtil& ctx, bool, bool inEditor) {
         static_cast<int64_t>(std::clamp(std::get<FloatValue>(animationSpeed).value, 0.f, 2.f) * 1000.f));
     const auto now = std::chrono::system_clock::now();
 
-    const auto background = std::get<ColorValue>(backgroundColor).getMainColor();
-    const auto foreground = std::get<ColorValue>(textColor).getMainColor();
+    const d2d::Color background = std::get<ColorValue>(backgroundColor).getMainColor();
+    const d2d::Color foreground = std::get<ColorValue>(textColor).getMainColor();
     const float maxTextWidth = std::max(1.f, windowWidth - 12.f);
 
     std::lock_guard lock(messagesMutex);
