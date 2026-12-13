@@ -965,8 +965,12 @@ void Latite::onUpdate(Event& evGeneric) {
     static bool lastDX11 = std::get<BoolValue>(this->useDX11);
     if (std::get<BoolValue>(useDX11) != lastDX11) {
         if (lastDX11) {
-            Latite::getClientMessageQueue().display(
-                util::WFormat(LocalizeString::get("client.settings.dx11EnabledMsg.name")));
+            if (Latite::get().gameVersion == "1.26.70") {
+                Logger::Warn("DX11 setting notification skipped: 1.26.70 GuiData display ABI is unverified.");
+            } else {
+                Latite::getClientMessageQueue().display(
+                    util::WFormat(LocalizeString::get("client.settings.dx11EnabledMsg.name")));
+            }
         } else {
             Latite::getRenderer().setShouldReinit();
         }
