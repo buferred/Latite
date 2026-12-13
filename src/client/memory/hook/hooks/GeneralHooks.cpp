@@ -478,7 +478,12 @@ GenericHooks::GenericHooks()
                 ClientInputUpdateSystemInternal_tickUpdateClientInput, "ClientInputUpdateSystem::tickBaseInput");
 
     // ViewBobHook = addHook(Signatures::CameraViewBob.result, CameraViewBob, "`anonymous namespace'::_bobMovement");
-    if (Signatures::Vtable::Level.result) {
+    if (Latite::get().gameVersion == "1.26.70") {
+        // The 1.26.70.3 offsets identify the Level vtable address, but do not validate
+        // slots [1] and [2] as Level::initialize / Level::startLeaveGame. Do not patch
+        // unknown world-lifecycle ABI slots while joining or leaving a world.
+        Logger::Warn("Level lifecycle hooks disabled: 1.26.70.3 vtable slots [1]/[2] are not verified.");
+    } else if (Signatures::Vtable::Level.result) {
         Level_initializeHook = addHook(reinterpret_cast<uintptr_t*>(Signatures::Vtable::Level.result)[1],
                                        Level_initialize, "Level::initialize");
         Level_startLeaveGameHook = addHook(reinterpret_cast<uintptr_t*>(Signatures::Vtable::Level.result)[2],
