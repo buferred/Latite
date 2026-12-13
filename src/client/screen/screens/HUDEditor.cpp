@@ -324,6 +324,9 @@ void HUDEditor::renderModules(SDK::MinecraftUIRenderContext* ctx, bool forceMine
 }
 
 void HUDEditor::renderModule(HUDModule* mod, SDK::MinecraftUIRenderContext* ctx) {
+    SDK::Font* mcFont = ctx ? Latite::get().getFont() : nullptr;
+    if (ctx && !mcFont) return;
+
     auto& cursorPos = SDK::ClientInstance::get()->cursorPos;
     bool hovering = shouldSelect(mod->getRect(), cursorPos);
 
@@ -337,7 +340,7 @@ void HUDEditor::renderModule(HUDModule* mod, SDK::MinecraftUIRenderContext* ctx)
         mod->render(dc, false, isActive());
         dc.ctx->SetTransform(oTrans);
     } else {
-        MCDrawUtil dc { ctx, Latite::get().getFont() };
+        MCDrawUtil dc { ctx, mcFont };
         if (isActive()) mod->renderFrame(dc);
         dc.setImmediate(false);
         dc.flush();
@@ -353,7 +356,7 @@ void HUDEditor::renderModule(HUDModule* mod, SDK::MinecraftUIRenderContext* ctx)
 
     if (isActive()) {
         if (ctx) {
-            MCDrawUtil dc { ctx, Latite::get().getFont() };
+            MCDrawUtil dc { ctx, mcFont };
             if (hovering) mod->renderSelected(dc);
             mod->renderPost(dc);
             dc.flush();
