@@ -41,7 +41,7 @@ void Freelook::onTurnDelta(Event& evGeneric) {
         initialized = true;
     }
 
-    const Vec2 delta = ev.getDelta();
+    const Vec2 delta = ev.getDelta() * Vec2(ev.getSensitivity(), ev.getSensitivity());
     lastRot.x = std::clamp(lastRot.x + delta.x, -90.f, 90.f);
     lastRot.y = std::remainder(lastRot.y + delta.y, 360.f);
 
