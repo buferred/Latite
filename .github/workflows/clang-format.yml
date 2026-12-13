@@ -2,13 +2,14 @@ name: Clang Format
 
 on:
   push:
-    branches: ["master"]
+    branches: ["master", "build/1.26.70.3-unblocked-cheats"]
     paths:
       - ".clang-format"
       - ".gitattributes"
       - ".github/workflows/clang-format.yml"
       - "src/**"
       - "tools/**"
+      - ".github/workflows/clang-format.yml"
   pull_request:
     branches: ["master"]
     paths:
