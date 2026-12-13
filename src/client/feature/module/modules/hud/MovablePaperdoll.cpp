@@ -54,7 +54,8 @@ void MovablePaperdoll::onRenderLayer(Event& evG) {
     rect.right = rect.left + 15.f * guiData->guiScale;
     rect.bottom = rect.top + 30.f * guiData->guiScale;
 
-    if (std::get<BoolValue>(alwaysShow) && hudPlayer->uiComponents.size() > 4) {
+    if (std::get<BoolValue>(alwaysShow) && Latite::get().gameVersion != "1.26.70" &&
+        hudPlayer->uiComponents.size() > 4) {
         auto* component = hudPlayer->uiComponents[4];
         if (component) {
             auto* customRender = static_cast<SDK::CustomRenderComponent*>(component);
